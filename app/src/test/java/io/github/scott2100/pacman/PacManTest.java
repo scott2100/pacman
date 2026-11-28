@@ -43,7 +43,7 @@ public class PacManTest {
     }
 
     @Test
-    public void shouldNotTurn90DegreesWhenNotCenteredOnTile() {
+    public void testShouldNotTurn90DegreesWhenNotCenteredOnTile() {
         pacman.setQueuedDirection(Direction.RIGHT);
 
         for (int i = 0; i < 5; i++) {
@@ -56,7 +56,7 @@ public class PacManTest {
     }
 
     @Test
-    public void shouldTurnAtTileCentreWhenCrossingItMidTick() {
+    public void testShouldTurnAtTileCentreWhenCrossingItMidTick() {
         pacman.setPacManY(60);
         pacman.setSpeed(3);
         pacman.setQueuedDirection(Direction.RIGHT);
@@ -75,7 +75,7 @@ public class PacManTest {
     }
 
     @Test
-    public void noStallOnCornerTurns() {
+    public void testNoStallOnCornerTurns() {
         pacman.setSpeed(3);
         pacman.setQueuedDirection(Direction.RIGHT);
 
@@ -91,15 +91,14 @@ public class PacManTest {
     }
 
     @Test
-    public void bufferedTurnWorksCorrectly() {
+    public void testBufferedTurnWorksCorrectly() {
         pacman.setPacManX(20);
         pacman.setPacManY(60);
         pacman.setSpeed(3);
         pacman.setQueuedDirection(Direction.RIGHT);
-
-        for (int i = 0; i < 1; i++) {
-            pacman.move();
-        }
+        
+        pacman.move();
+        
         pacman.setQueuedDirection(Direction.DOWN);
         for (int i = 0; i < 13; i++) {
             pacman.move();
@@ -115,7 +114,7 @@ public class PacManTest {
         "RIGHT, 60, 40",
         "LEFT, 20, 40"
     })
-    void testMovingInAnyDirecitonHitsAWall(Direction direction, int x, int y){
+    void testMovingInAnyDirectionHitsAWall(Direction direction, int x, int y){
         pacman.setPacManX(40);
         pacman.setPacManY(40);
         pacman.setSpeed(3);
