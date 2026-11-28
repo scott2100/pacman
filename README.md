@@ -13,7 +13,8 @@ Work in progress. Right now you can steer Pac-Man around a tile maze. He stops a
 cleanly at corners, reverses instantly when you press the opposite direction, and moves at a
 configurable speed without overshooting tile centres. You can press a
 direction early and he turns at the next opening. Pellets are drawn but can't be eaten yet, and
-there are no ghosts, score or win/lose states.
+there are no ghosts, score or win/lose states. Every push and pull request to `main` is built and
+tested by GitHub Actions.
 
 ## Requirements
 
@@ -59,7 +60,8 @@ app/src/main/java/io/github/scott2100/pacman/
 app/src/test/java/io/github/scott2100/pacman/
   PacManTest.java    Movement tests against a small hand-made maze
 docs/
-  PLAN.md            Modernization plan and review log
+  PLAN.md            Development plan: phases, weak points, what comes after
+  LEARNING.md        Learning track, reading list and review log
 ```
 
 The game logic (`PacMan`, `Maze`, `Direction`, `Tile`) doesn't depend on Swing, which is what lets
@@ -76,10 +78,12 @@ it be tested without a window.
 
 ## Roadmap
 
-1. Move the game loop onto a Swing timer and decouple speed from frame rate.
-2. Pellets, score and a win state; load the maze from a text file.
-3. A proper art pass: an animated Pac-Man, real-looking walls, a HUD.
-4. Ghosts.
+1. Finish movement: tighter tests, and clean up how the maze and tile size are stored.
+2. Move the game loop onto a Swing timer and make speed independent of the machine.
+3. Pellets, score and a win state; load the maze from a text file; tunnel wrap.
+4. Ghosts: one chasing ghost first, then all four with their own chase styles and modes.
+5. Lives, game states (ready, playing, game over) and restart.
+6. A proper art pass: an animated Pac-Man, real-looking walls, a HUD, and sound.
 
 See [`docs/PLAN.md`](docs/PLAN.md) for the detailed plan.
 
