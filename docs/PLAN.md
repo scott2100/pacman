@@ -1,8 +1,8 @@
 # Pac-Man — Development Plan
 
-**Status (2026-11-28):** GitHub `main` is at `d4811a8` (adds CI). The local clone is still at `96277be`, one commit
-behind, with uncommitted test changes: 5 test methods, 9 runs, all passing (checked in a scratch harness). The two old
-wall tests are already deleted in the working tree.
+**Status (2026-11-28):** `main` at `64e451f`. CI runs on JDK 21 and is a required check. Movement tests are on
+`test/movement-rules` (`116fbf9`, pushed): 5 methods, 9 runs, all passing. Uncommitted: test renames and typo fix.
+**Next:** commit the renames, open the PR, then the Swing `Timer`.
 
 **Goal:** turn a working maze-walker into a small, clean, tested Pac-Man that looks like the real thing, without a
 rewrite. Swing stays.
@@ -17,8 +17,8 @@ Ranked by how much each one gets you for the effort. Do them top to bottom, one 
 
 | # | Task | Size | Why now |
 |---|---|---|---|
-| 1 | **Land the movement tests.** `git pull` first (you're behind GitHub), then make a branch; commit tests / README / docs separately; watch each new test go red once. | ~1 h | Unfinished work in the tree blocks everything else. |
-| 2 | **Make CI a required check** and settle the JDK 17-vs-21 question. | 15 min | Cheap insurance before the bigger changes below. |
+| 1 | **Land the movement tests.** ~~Pull and branch~~ done. Commit the renames, watch each new test go red once, open the PR. | ~30 min | Unfinished work in the tree blocks everything else. |
+| 2 | ~~**Make CI a required check** and settle the JDK 17-vs-21 question.~~ Done (workflow on 21, PR #4). | — | — |
 | 3 | **`javax.swing.Timer` game loop** (+ the thread exercises in `LEARNING.md`). | ~2 h | Fixes the only **High** bug (cross-thread race). Small diff, big concept. |
 | 4 | **Level from a text file + maze-from-strings test helper.** | ~3 h | Several Phase 1 tasks fall out of it for free: `Tile[][]`, defensive copy, ragged-row check, per-test mazes. And you get the real arcade layout. |
 | 5 | **Draw a proper maze** (see Phase 3b). | ~2–3 h | Now there's a real maze to draw. Pure view work, very visible payoff, and a nice algorithm. |
@@ -56,9 +56,9 @@ Parked on purpose (do them when you next touch the code, not as tasks of their o
 
 Done: Gradle wrapper, Java 21 toolchain, package `io.github.scott2100.pacman`, JUnit 5, PR workflow, CI (`d4811a8`).
 
-- [ ] Protect `main`: require the CI `build` check. *(Next up #2)*
-- [ ] Which JDK compiles on CI? *Hint:* the workflow installs 17, `build.gradle.kts` asks for 21. Which wins, and where
-      would you look to prove it? *(Next up #2)*
+- [x] Protect `main`: require the CI `build` check.
+- [x] Workflow installs JDK 21 (PR #4). Still worth answering: when it installed 17, which JDK actually compiled your
+      code, and where in the CI log would you have seen it?
 - [ ] Delete merged branches: `refactoring` (local), `feature/testin_movement_refactor`, `feature/reversal-mid-tile`.
 
 ### Phase 1 — Finish movement
@@ -70,8 +70,7 @@ Done: `Direction` enum, buffered turns, corner stall, instant reversal, speed by
 - [ ] Commit the tests; see each new test fail against its wrong code. *(Next up #1)* Note: the stall test only goes red
       when the wall check runs *before* the turn check **and** the wall stop wastes the sub-step. Either change alone
       still passes. Work out why.
-- [ ] Polish while you're in there: one naming style (`test…` vs `should…`), fix "Direciton", replace the `i < 1` loop
-      with one `move()`, comment where 27, 53 and 62 come from.
+- [x] One naming style, "Direciton" typo, `i < 1` loop (uncommitted). Still open: comment where 27, 53 and 62 come from.
 - [ ] Replace the test-only setters (`setPacManX/Y`, `setSpeed`) with constructor arguments.
 - [ ] Move tile size out of `PacMan`.
 - [ ] Decide what `isWall` answers outside the grid (needed for the tunnel).
@@ -173,7 +172,6 @@ Hints, not fixes.
 | Medium | `Maze` shares the panel's array. | `Maze` | When pellets get eaten, what happens to the level template? | Next up #4 |
 | Low | All tests share one grid. | `PacManTest` | Row 4 changed for one test; now every test depends on it. | Next up #4 |
 | Low | Speed depends on loop timing; new image every frame; width/height swapped. | `PacManPanel` | Is a tick always the same length? | Next up #3 |
-| Low | CI not enforced; JDK mismatch. | `gradle.yml` | Which check would actually block a broken merge? | Next up #2 |
 
 ---
 
@@ -183,7 +181,7 @@ Hints, not fixes.
 |---|---|
 | Build | Gradle 9.8 wrapper; Java 21 toolchain |
 | Tests | JUnit 5; game logic only; per-direction tests via `@ParameterizedTest` + hand-written `@CsvSource` |
-| CI | GitHub Actions; to become a required check |
+| CI | GitHub Actions on JDK 21; required check on `main` |
 | UI | Swing / Java2D; game loop on `javax.swing.Timer` |
 | Maze | Private grid + query methods; ASCII level resource |
 | Speed | Whole-pixel sub-stepping for now |

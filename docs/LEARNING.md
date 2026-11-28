@@ -48,6 +48,10 @@ which hints have been given, so later reviews don't repeat them or give away ans
 
 Newest first.
 
+- **2026-11-28 (follow-up)** — Scott had already pulled, branched (`test/movement-rules`), pushed `116fbf9`, moved the
+  workflow to JDK 21 (PR #4) and made CI a required check; the earlier review ran before those commits landed. Branch
+  protection taken on his word (not visible from git). Uncommitted: test renames to one `test…` style, typo, `i < 1`
+  loop. Open hint carried over: why the stall mutant needs both changes to fail.
 - **2026-11-28 (code review)** — Reviewed the uncommitted `PacManTest` changes. Gradle not run (no JUnit or network in
   the review VM); the model classes plus a plain-Java copy of every test were compiled and run on JDK 21: all 9 runs
   pass. Mutation check, by hand: naive stride (`x += dx*speed`) fails 7 of 9; refused turn clears the queue fails
