@@ -6,13 +6,14 @@ import java.awt.Color;
 import java.awt.event.*;
 import java.awt.Dimension;
 import javax.swing.JPanel;
+import javax.swing.Timer;
 
-class PacManPanel extends JPanel implements Runnable, KeyListener {
+class PacManPanel extends JPanel implements KeyListener {
 
 	public static int height = 400;
 	public static int width = 400;
 
-	private static int[][] grid = {
+	private static final int[][] grid = {
 			{ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 },
 			{ 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
 			{ 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1 },
@@ -37,22 +38,32 @@ class PacManPanel extends JPanel implements Runnable, KeyListener {
 
 	Maze pacMaze = new Maze(grid);
 	PacMan pacMan = new PacMan(20, 20, 20, 3, pacMaze);
+	Timer timer;
 
 	public PacManPanel() {
 		this.setPreferredSize(new Dimension(width, height));
 		this.setFocusable(true);
 		setDoubleBuffered(true);
 		addKeyListener(this);
-		new Thread(this).start();
+		this.timer = new Timer(16, new ActionListener() {
+			@Override
+			public void actionPerformed(ActionEvent e) {
+				pacMan.move();
+				repaint();
+			}
+		});
+	}
+
+	public void start(){
+		this.timer.start();
 	}
 
 	protected void paintComponent(Graphics g) {
-		System.out.println("paint component. " + Thread.currentThread().getName());
-		Image image = createImage(height, width);
+		Image image = createImage(width, height);
 		Graphics g2 = image.getGraphics();
 
 		g2.setColor(Color.BLACK);
-		g2.fillRect(0, 0, height, width);
+		g2.fillRect(0, 0, width, height);
 
 		for (int row = 0; row < pacMaze.height(); row++) {
 			for (int col = 0; col < pacMaze.width(); col++) {
@@ -72,24 +83,8 @@ class PacManPanel extends JPanel implements Runnable, KeyListener {
 		g.drawImage(image, 0, 0, null);
 	}
 
-	public void run() {
-		while (true) {
-			repaint();
-			pacMan.move();
-			try {
-				Thread.sleep(20);
-			} catch (InterruptedException e) {
-				// Restore the interrupted flag and exit the loop cleanly
-				Thread.currentThread().interrupt();
-				break;
-			}
-		}
-	}
-
 	@Override
 	public void keyPressed(KeyEvent e) {
-		System.out.println("key pressed. " + Thread.currentThread().getName());
-
 		int key = e.getKeyCode();
 
 		if (key == KeyEvent.VK_LEFT) {

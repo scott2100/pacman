@@ -7,7 +7,7 @@ which hints have been given, so later reviews don't repeat them or give away ans
 
 ## Learning track — threads and the Swing event loop
 
-**Status:** started. Do alongside PLAN "Next up" #3 (Swing Timer).
+**Status:** started. Do alongside PLAN "Next up" #1 (Swing Timer). Exercises 1–3 first, on the current code.
 
 ### Key ideas
 
@@ -48,6 +48,15 @@ which hints have been given, so later reviews don't repeat them or give away ans
 
 Newest first.
 
+- **2026-11-28 (evening)** — Plan review, no code changed. `main` at `678a13c`, tree clean: PRs #5 and #6 merged
+  the movement tests (5 methods / 9 runs, green on CI). Old Next up #1 and #2 closed; Swing `Timer` is now #1. Verified
+  from git: 27/53/62 still uncommented (parked), merged branches still around (list updated in Phase 0), local
+  `refactoring` already gone. Not verifiable from git: whether each new test was watched going red, so it stays open.
+  Hints given for the `Timer` swap (Phase 2), rungs 1–2 only: where to look (constructor + `run()`), which thread runs
+  the `ActionListener`, `repaint()`-before-`move()` ordering, `sleep` vs `Timer` timing guarantees, why an `assert`
+  and not a unit test. Not given: any `Timer` code. Advice: do thread exercises 1–3 on the *current* code first,
+  because after the swap there's no race left to observe. Minor process note: `8016a19` mixed test renames and docs
+  in one commit (principle 9).
 - **2026-11-28 (follow-up)** — Scott had already pulled, branched (`test/movement-rules`), pushed `116fbf9`, moved the
   workflow to JDK 21 (PR #4) and made CI a required check; the earlier review ran before those commits landed. Branch
   protection taken on his word (not visible from git). Uncommitted: test renames to one `test…` style, typo, `i < 1`

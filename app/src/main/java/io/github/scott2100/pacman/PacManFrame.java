@@ -11,6 +11,7 @@ public class PacManFrame {
 		frame.pack();
 		frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 		frame.setVisible(true);
+		pacmanPanel.start();
 	}
 
 	public static void main(String[] args) {

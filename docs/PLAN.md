@@ -1,8 +1,9 @@
 # Pac-Man — Development Plan
 
-**Status (2026-11-28):** `main` at `64e451f`. CI runs on JDK 21 and is a required check. Movement tests are on
-`test/movement-rules` (`116fbf9`, pushed): 5 methods, 9 runs, all passing. Uncommitted: test renames and typo fix.
-**Next:** commit the renames, open the PR, then the Swing `Timer`.
+**Status (2026-11-28, evening):** `main` at `678a13c`, working tree clean. Movement tests merged (PRs #5, #6): 5
+methods, 9 runs, green on CI (JDK 21, required check). Phase 1's test work is in; its encapsulation tasks are still open.
+**Next:** the Swing `Timer` game loop (Next up #1). Do the first three thread exercises in `LEARNING.md` *before* you
+swap, while the race still exists to observe.
 
 **Goal:** turn a working maze-walker into a small, clean, tested Pac-Man that looks like the real thing, without a
 rewrite. Swing stays.
@@ -17,16 +18,16 @@ Ranked by how much each one gets you for the effort. Do them top to bottom, one 
 
 | # | Task | Size | Why now |
 |---|---|---|---|
-| 1 | **Land the movement tests.** ~~Pull and branch~~ done. Commit the renames, watch each new test go red once, open the PR. | ~30 min | Unfinished work in the tree blocks everything else. |
-| 2 | ~~**Make CI a required check** and settle the JDK 17-vs-21 question.~~ Done (workflow on 21, PR #4). | — | — |
-| 3 | **`javax.swing.Timer` game loop** (+ the thread exercises in `LEARNING.md`). | ~2 h | Fixes the only **High** bug (cross-thread race). Small diff, big concept. |
-| 4 | **Level from a text file + maze-from-strings test helper.** | ~3 h | Several Phase 1 tasks fall out of it for free: `Tile[][]`, defensive copy, ragged-row check, per-test mazes. And you get the real arcade layout. |
-| 5 | **Draw a proper maze** (see Phase 3b). | ~2–3 h | Now there's a real maze to draw. Pure view work, very visible payoff, and a nice algorithm. |
-| 6 | **Pellets, score, win.** | ~2 h | The point where it becomes a game. |
-| 7 | **Shared movement class + one ghost.** | bigger | Do the `move()` readability pass here, because you'll be extracting it anyway. |
+| 1 | **`javax.swing.Timer` game loop** (+ the thread exercises in `LEARNING.md`). Branch `fix/swing-timer-loop`. | ~2 h | Fixes the only **High** bug (cross-thread race). Small diff, big concept. |
+| 2 | **Level from a text file + maze-from-strings test helper.** | ~3 h | Several Phase 1 tasks fall out of it for free: `Tile[][]`, defensive copy, ragged-row check, per-test mazes. And you get the real arcade layout. |
+| 3 | **Draw a proper maze** (see Phase 3b). | ~2–3 h | Now there's a real maze to draw. Pure view work, very visible payoff, and a nice algorithm. |
+| 4 | **Pellets, score, win.** | ~2 h | The point where it becomes a game. |
+| 5 | **Shared movement class + one ghost.** | bigger | Do the `move()` readability pass here, because you'll be extracting it anyway. |
+
+Done since the last plan: movement tests landed (PRs #5, #6); CI on JDK 21 and required (PR #4).
 
 Parked on purpose (do them when you next touch the code, not as tasks of their own): magic numbers in the main code,
-`@DisplayName` tidy-up.
+`@DisplayName` tidy-up, a comment on where the test's 27, 53 and 62 come from.
 
 ---
 
@@ -59,18 +60,21 @@ Done: Gradle wrapper, Java 21 toolchain, package `io.github.scott2100.pacman`, J
 - [x] Protect `main`: require the CI `build` check.
 - [x] Workflow installs JDK 21 (PR #4). Still worth answering: when it installed 17, which JDK actually compiled your
       code, and where in the CI log would you have seen it?
-- [ ] Delete merged branches: `refactoring` (local), `feature/testin_movement_refactor`, `feature/reversal-mid-tile`.
+- [ ] Delete merged branches. Local: `test/movement-rules`. Remote: `test/movement-rules`, `scott2100-patch-1`,
+      `feature/reversal-mid-tile`, `feature/testin_movement_refactor`. (`git branch --merged main` and
+      `git push origin --delete <name>`; or turn on "Automatically delete head branches" in the repo settings.)
 
 ### Phase 1 — Finish movement
 
 Done: `Direction` enum, buffered turns, corner stall, instant reversal, speed by sub-stepping, `Maze` query methods,
 `Tile` enum, and tests for mid-tick turns, corner turns, buffered turns, and all four wall stops.
 
-- [x] Delete `testMovingLeftStopsWhenItHitsAWall` / `testMovingUpStopsWhenItHitsAWall` (done in the working tree).
-- [ ] Commit the tests; see each new test fail against its wrong code. *(Next up #1)* Note: the stall test only goes red
+- [x] Delete `testMovingLeftStopsWhenItHitsAWall` / `testMovingUpStopsWhenItHitsAWall`.
+- [x] Commit the tests (PRs #5, #6).
+- [ ] See each new test fail against its own wrong code, once. Note: the stall test only goes red
       when the wall check runs *before* the turn check **and** the wall stop wastes the sub-step. Either change alone
       still passes. Work out why.
-- [x] One naming style, "Direciton" typo, `i < 1` loop (uncommitted). Still open: comment where 27, 53 and 62 come from.
+- [x] One naming style, "Direciton" typo, `i < 1` loop. (The 27/53/62 comment is parked; see Next up.)
 - [ ] Replace the test-only setters (`setPacManX/Y`, `setSpeed`) with constructor arguments.
 - [ ] Move tile size out of `PacMan`.
 - [ ] Decide what `isWall` answers outside the grid (needed for the tunnel).
@@ -83,7 +87,7 @@ Done: `Direction` enum, buffered turns, corner stall, instant reversal, speed by
 
 Do the threads exercises in `LEARNING.md` alongside this.
 
-- [ ] Drive the game with `javax.swing.Timer`, so one thread owns the game state. *(Next up #3)*
+- [ ] Drive the game with `javax.swing.Timer`, so one thread owns the game state. *(Next up #1)*
 - [ ] `paintComponent`: call `super.paintComponent`, draw straight to `g`, stop creating an image every frame (this also
       removes the swapped width/height bug).
 - [ ] Preferred size = maze size × tile size; drop `PacManPanel`'s `public static` sizes.
@@ -92,6 +96,18 @@ Do the threads exercises in `LEARNING.md` alongside this.
 - [ ] Remove debug `println`s; `assert SwingUtilities.isEventDispatchThread()` in `update()`, run with `-ea`.
 - [ ] Later: fixed timestep + render interpolation (Fiedler, "Fix Your Timestep!").
 
+*Hints for the `Timer` swap, one rung at a time:*
+1. *Point:* everything you need to change is in `PacManPanel`'s constructor and `run()`. The model doesn't change.
+2. *Question:* `Timer` calls your `ActionListener` on some thread. Which one? Once `move()` and `paintComponent` run
+   on that same thread, can `paintComponent` ever see a new `x` with an old `y`?
+3. *Question:* `run()` calls `repaint()` *before* `move()`. Since `repaint()` only queues a paint, which position
+   ends up on screen? Does the order matter once both run on the EDT?
+4. *Question:* `Thread.sleep(20)` promises "at least 20 ms". `Timer`'s delay promises what? What would you have to
+   measure to make speed independent of either? (That's the later fixed-timestep item.)
+
+Test idea: there's no unit test for "runs on the right thread". The `assert` in the list above is the check. Ask yourself why
+that's the right tool here and a JUnit test isn't.
+
 **Done when:** no game state is shared across threads and nothing is allocated per frame.
 
 ### Phase 3 — Game layer and the real maze
@@ -99,14 +115,14 @@ Do the threads exercises in `LEARNING.md` alongside this.
 **3a — Game and level**
 - [ ] `Game` class owns `Maze`, `PacMan`, score and state, with one `update()`. The panel only draws and forwards input.
 - [ ] Level from `src/main/resources/levels/level1.txt` (`#` wall, `.` pellet, `o` power pellet, `P` start, `G` ghost
-      start, space = empty). Start with the real 28×31 arcade layout. *(Next up #4)*
-- [ ] Maze-from-strings test helper; it grows into the level parser. *(Next up #4)*
-- [ ] Pellets eaten; `Maze` counts what's left; score and HUD; win when none remain. *(Next up #6)*
+      start, space = empty). Start with the real 28×31 arcade layout. *(Next up #2)*
+- [ ] Maze-from-strings test helper; it grows into the level parser. *(Next up #2)*
+- [ ] Pellets eaten; `Maze` counts what's left; score and HUD; win when none remain. *(Next up #4)*
 - [ ] Tunnel wrap. *Hint:* in Java `-1 / 20` is `0` and `-1 % 20` is `-1`. Look at `Math.floorDiv` / `Math.floorMod`.
 
 Tests: pellet adds score; last pellet wins; wrap both ways; a level file parses to the expected maze.
 
-**3b — Draw a proper maze** *(Next up #5)*
+**3b — Draw a proper maze** *(Next up #3)*
 
 Right now each wall tile is a filled square. The arcade draws thin blue outlines that join up into corridors.
 
@@ -164,14 +180,14 @@ Hints, not fixes.
 
 | Severity | Problem | Where | Hint | Fixed by |
 |---|---|---|---|---|
-| High | Two threads share Pac-Man's state uncoordinated. | `PacManPanel` | `paintComponent` reads x, then y. What if `move()` runs in between? | Next up #3 |
+| High | Two threads share Pac-Man's state uncoordinated. | `PacManPanel` | `paintComponent` reads x, then y. What if `move()` runs in between? | Next up #1 |
 | Medium | Moving off the grid edge crashes (`ArrayIndexOutOfBoundsException` at x=0). | `Maze.isWall` | What *should* outside the grid mean? | Phase 1, tunnel |
 | Medium | Tile size owned by the wrong class. | `PacMan`, `PacManPanel` | If a ghost were a different size, which tile size is right? | Phase 1 |
-| Medium | Tile types stored two ways (`int[][]` + `Tile`). | `Maze` | What should the grid hold? | Next up #4 |
+| Medium | Tile types stored two ways (`int[][]` + `Tile`). | `Maze` | What should the grid hold? | Next up #2 |
 | Medium | Any code can teleport Pac-Man. | `PacMan` setters | Could the constructor do their job? | Phase 1 |
-| Medium | `Maze` shares the panel's array. | `Maze` | When pellets get eaten, what happens to the level template? | Next up #4 |
-| Low | All tests share one grid. | `PacManTest` | Row 4 changed for one test; now every test depends on it. | Next up #4 |
-| Low | Speed depends on loop timing; new image every frame; width/height swapped. | `PacManPanel` | Is a tick always the same length? | Next up #3 |
+| Medium | `Maze` shares the panel's array. | `Maze` | When pellets get eaten, what happens to the level template? | Next up #2 |
+| Low | All tests share one grid. | `PacManTest` | Row 4 changed for one test; now every test depends on it. | Next up #2 |
+| Low | Speed depends on loop timing; new image every frame; width/height swapped. | `PacManPanel` | Is a tick always the same length? | Next up #1 |
 
 ---
 
