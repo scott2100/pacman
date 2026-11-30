@@ -5,8 +5,7 @@ import java.awt.Graphics;
 import java.awt.Color;
 import java.awt.event.*;
 import java.awt.Dimension;
-import javax.swing.JPanel;
-import javax.swing.Timer;
+import javax.swing.*;
 
 class PacManPanel extends JPanel implements KeyListener {
 
@@ -48,10 +47,15 @@ class PacManPanel extends JPanel implements KeyListener {
 		this.timer = new Timer(16, new ActionListener() {
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				pacMan.move();
-				repaint();
+				tick();
 			}
 		});
+	}
+
+	public void tick() {
+		assert SwingUtilities.isEventDispatchThread();
+		pacMan.move();
+		repaint();
 	}
 
 	public void start(){
