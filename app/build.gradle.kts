@@ -36,4 +36,5 @@ java {
 application {
     // Define the main class for the application.
     mainClass.set("io.github.scott2100.pacman.PacManFrame")
+    applicationDefaultJvmArgs = listOf("-ea")
 }
