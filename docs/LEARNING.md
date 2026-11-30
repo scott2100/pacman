@@ -7,7 +7,9 @@ which hints have been given, so later reviews don't repeat them or give away ans
 
 ## Learning track — threads and the Swing event loop
 
-**Status:** started. Do alongside PLAN "Next up" #1 (Swing Timer). Exercises 1–3 first, on the current code.
+**Status:** `Timer` swap done (`34bcd8e`). Remaining: rerun the thread-name check on the new code, the `assert`, and
+measuring. Exercises 1–3 were meant for the old code; if skipped, `git switch --detach 678a13c` lets you run the old
+version again.
 
 ### Key ideas
 
@@ -18,6 +20,12 @@ which hints have been given, so later reviews don't repeat them or give away ans
 - **Two threads + shared fields + no coordination = a data race.**
 - **Games prefer one thread and one loop:** input → update → draw. In Swing, that's `javax.swing.Timer`.
 - **How bugs get found:** logic bugs by tests and slow motion; structural bugs by knowing the rules.
+- **Smooth motion = the same step on every screen refresh.** Jerkiness is usually uneven or mismatched timing, not the
+  choice of loop.
+- **Period = 1000 ms ÷ frequency.** 60 Hz → 16.67 ms; 16 ms → 62.5 Hz. Speed in px/s = px per tick × ticks per second.
+- **Print to explore, assert to enforce.** `assert` is silent until a rule breaks; off by default, on with `-ea`.
+- **Day-one questions for any framework:** what threads exist, who calls my code and on which thread, what may I touch
+  from where?
 
 ### Exercises
 
@@ -25,8 +33,13 @@ which hints have been given, so later reviews don't repeat them or give away ans
 - [ ] **See the event loop.** Put a breakpoint in `keyPressed` and read the stack down to `EventDispatchThread.pumpEvents`.
 - [ ] **Field/thread table.** For every field `move()` touches: who writes it, who reads it, and on which thread.
 - [ ] **Slow-motion mode** (500 ms per tick). Good for *seeing* sub-stepping vs. the naive stride at speed 3.
-- [ ] **Swap to `Timer`**, then rerun the thread-name exercise.
-- [ ] **Assert it stays fixed:** `assert SwingUtilities.isEventDispatchThread();`, run with `-ea`.
+- [ ] **Measure the jerkiness.** Log tick intervals with `System.nanoTime()` (min/avg/max over ~100 ticks) and count
+  ticks vs. paints per second.
+- [x] **Swap to `Timer`** (`34bcd8e`).
+- [ ] **Rerun the thread-name check** on the new code: `move()`, `paintComponent`, `keyPressed` should all print the
+  same thread. Then remove the `println`s (one is committed in `PacMan.move()`).
+- [ ] **Assert it stays fixed:** `assert SwingUtilities.isEventDispatchThread();`, run with `-ea`. Choose the place
+  carefully: what would it do to the JUnit suite (which runs with `-ea`) if it lived in `PacMan.move()`?
 
 **Done when:** you can explain which thread runs each method in `PacManPanel`, why the old version raced, and why the
 `Timer` version doesn't.
@@ -48,6 +61,46 @@ which hints have been given, so later reviews don't repeat them or give away ans
 
 Newest first.
 
+- **2026-11-28 (Timer landed)** — Scott fixed both findings himself before re-review: `this.timer = ...` (shadowing gone)
+  and delay `16`. Swap is correct: move, paint and input all on the EDT. Not run by the reviewer. Explained: period vs
+  frequency (he'd guessed 60 Hz = 1 ms); why it now runs ~25 % faster (~145 → ~187 px/s, speed is px per tick); 16 ms
+  ≠ exactly 60 Hz. Explained `assert` + `-ea` (IntelliJ VM options; Gradle `applicationDefaultJvmArgs`; Gradle tests
+  already enable assertions). Question left open: where should the EDT assert live, given JUnit calls `move()` off the
+  EDT and the model shouldn't know Swing (principle 3)? Process: committed and pushed `34bcd8e` straight to `main`
+  (code + docs mixed, `println` included). Advice: leave it, don't force-push shared history; check CI on that commit;
+  don't delete a branch whose name already exists, switch to it or pick a new name. Finding: the direct push was
+  accepted despite the required check, so admin bypass is on; added to Phase 0. PLAN updated: Next up #1 done except
+  its tail. Open from before: `invokeLater` in `main`; the option-B read-then-clear question.
+- **2026-11-28 (Timer review, uncommitted)** — Reviewed Scott's first `Timer` swap in the working tree, on `main` (not
+  yet branched). Good: `javax.swing.Timer` import, `Runnable`/`run()` removed, `move()` then `repaint()`, separate
+  `start()` called by the owner (`PacManFrame`) after `setVisible`. Findings, as hints only: (1) line 48 declares a
+  *local* `Timer timer` that shadows the field, so `start()` will throw an NPE; hint given: "how many variables named
+  `timer` are there?" (concept name "shadowing" given). (2) Delay `0`: question asked, what does 0 mean and what does it
+  do to speed in px/second; pointer back to the 60 Hz reasoning. (3) `main` still builds the frame off the EDT; question
+  only, pointer to `invokeLater`. Process: on `main` with code + docs changes mixed; told to `git switch -c
+  fix/swing-timer-loop` (keeps uncommitted work) and commit code and docs separately. Asked whether exercises 1–3 were
+  done before the swap. Not run (didn't build on device).
+- **2026-11-28 (late, smoothness)** — Read `PacManPanel` (no changes). Scott asked whether option A (Timer) looks worse
+  than B (`BufferStrategy`), since motion is jerky. Answer: the jerkiness is mostly not A vs B. Suspects named:
+  `sleep(20)` after the work gives an uneven ~45–50 Hz tick against a 60 Hz (or 120 Hz ProMotion) display, so 3 px steps
+  land as 3/3/0/3 per refresh; the race (paint mid-`move()`); `repaint()` coalescing; line 51 allocating a new image
+  every frame (garbage, and duplicates `setDoubleBuffered`). Honest limit: Java2D has no reliable vsync, so even B isn't
+  perfect; that's why LWJGL/LibGDX exist. Arcade Pac-Man was smooth because its step was locked to the display. Plan:
+  Timer swap for correctness, then measure (new exercise), then Phase 2 timestep/interpolation. Also covered: implementing
+  `KeyListener` ≠ registering (`addKeyListener`), key events go OS → window → focus manager → focus owner; option-B
+  mailbox: `volatile` latest-intent fits a joystick; queue fits when every event counts; challenge left open: the
+  read-then-clear race with two writers (pointer: `AtomicReference.getAndSet`). Constructors build, owners start:
+  `start()` called by whoever does `new PacManPanel()`. Also: learning worry ("I'd never have found the race alone")
+  answered with unknown unknowns + day-one framework questions. Not given: any `Timer` code.
+- **2026-11-28 (late)** — Concept Q&A, no code reviewed. Explained the six key ideas. Scott restated the model
+  correctly (Thread-0 runs `run()` → `move()`; `repaint()` posts; EDT calls `paintComponent`; torn x/y). Corrections
+  given: "the thread calls `run()`", not "the run thread"; `repaint()` itself runs on Thread-0, only the paint runs on
+  the EDT. Separated two issues: *starting a thread in the constructor* (leaking `this` before construction finishes)
+  vs. *having a second thread at all* (the real cause of the race). Why tutorials do it: the `Runnable` game-thread
+  pattern is sound with active rendering (`BufferStrategy`, drawing on your own thread) and gives timing control; mixed
+  with Swing's passive `repaint()` it races, but rarely enough to look fine. Hint given (question rung only): x/y are
+  not the only shared fields; the field/thread table will find the other. Advice: no big reading detour; read
+  "Concurrency in Swing" only, then exercises 1–3, then the swap. Still not given: any `Timer` code.
 - **2026-11-28 (evening)** — Plan review, no code changed. `main` at `678a13c`, tree clean: PRs #5 and #6 merged
   the movement tests (5 methods / 9 runs, green on CI). Old Next up #1 and #2 closed; Swing `Timer` is now #1. Verified
   from git: 27/53/62 still uncommented (parked), merged branches still around (list updated in Phase 0), local

@@ -10,7 +10,6 @@ class PacMan {
 	private Maze maze;
 
 	public void move() {
-		System.out.println("Thread: " + Thread.currentThread().getName());
 		for (int i = 0; i < this.getSpeed(); i++) {
 			if (this.direction.opposite() == this.queuedDirection) {
 				this.direction = this.queuedDirection;
