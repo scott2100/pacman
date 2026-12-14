@@ -3,28 +3,24 @@ package io.github.scott2100.pacman;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
-
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
 import org.junit.jupiter.api.BeforeEach;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 public class PacManTest {
 
-    private int[][] grid = {
-            { 1, 1, 1, 1, 1 },
-            { 1, 0, 0, 0, 1 },
-            { 1, 0, 0, 0, 1 },
-            { 1, 0, 0, 0, 1 },
-            { 1, 1, 1, 0, 1 },
-            { 1, 1, 1, 1, 1 }
-    };
-
     private PacMan pacman;
-    private Maze maze;
 
     @BeforeEach
     public void setup() {
-        maze = new Maze(grid);
+        Maze maze = Maze.mazeFrom(
+                "#####",
+                "#...#",
+                "#...#",
+                "#...#",
+                "###.#",
+                "#####"
+        );
         pacman = new PacMan(40, 20, 20, 1, maze);
     }
 
@@ -125,5 +121,15 @@ public class PacManTest {
         }
         assertEquals(x, pacman.getPacManX());
         assertEquals(y, pacman.getPacManY());
+    }
+
+    @Test
+    public void testMazeFromGrid(){
+        Maze maze = Maze.mazeFrom("###",
+                "#.#",
+                "# #");
+        assertTrue(maze.isWall(0,0));
+        assertTrue(maze.isEmpty(2, 1));
+        assertTrue(maze.isDot(1,1));
     }
 }

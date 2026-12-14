@@ -1,15 +1,20 @@
 package io.github.scott2100.pacman;
 
 enum Tile {
-    PILL(2), WALL(1), EMPTY(0);
+    DOT('.'), WALL('#'), EMPTY(' '),
+    ENERGIZER('o'), GHOST_DOOR('-');
 
-    private final int type;
-
-    Tile(int type) {
-        this.type = type;
+    Tile(char p) {
     }
 
-    public int getType() {
-        return this.type;
+    public static Tile convertStringToTile(char character){
+        return switch (character) {
+            case '#' -> WALL;
+            case '.' -> DOT;
+            case 'o' -> ENERGIZER;
+            case ' ' -> EMPTY;
+            case '-' -> GHOST_DOOR;
+            default -> throw new IllegalStateException("Unexpected value: " + character);
+        };
     }
 }

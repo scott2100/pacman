@@ -4,10 +4,10 @@ class PacMan {
 	private int pacmanX;
 	private int pacmanY;
 	private int speed;
-	private int size;
+	private final int size;
 	private Direction direction = Direction.STOPPED;
 	private Direction queuedDirection = Direction.STOPPED;
-	private Maze maze;
+	private final Maze maze;
 
 	public void move() {
 		for (int i = 0; i < this.getSpeed(); i++) {
