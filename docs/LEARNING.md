@@ -7,16 +7,21 @@ which hints have been given, so later reviews don't repeat them or give away ans
 
 ## Learning track — threads and the Swing event loop
 
-**Status:** `Timer` swap done (`34bcd8e`). Remaining: rerun the thread-name check on the new code, the `assert`, and
-measuring. Exercises 1–3 were meant for the old code; if skipped, `git switch --detach 678a13c` lets you run the old
-version again.
+**Status:** core track done. `Timer` loop (`34bcd8e`), EDT guard in `tick()` + `-ea` + `invokeLater` (PR #7), assert
+seen firing. Optional leftovers below (exercises 1–4); measuring moves to Phase 2. If you want to see the old race,
+`git switch --detach 678a13c` runs the old version.
+
+**Why this was worth it beyond Swing:** every UI framework and most game engines have one thread that owns the screen
+(Unity's main thread, WPF/WinForms' UI thread with `Dispatcher`/`Invoke`, Android's main looper, browsers' event loop).
+Go and C# make starting concurrent work easy, which makes the "who owns this state?" question come up even more often.
+The same day-one questions carry across.
 
 ### Key ideas
 
-- **A `Runnable` is not a thread.** Any thread can call any object's methods.
+- **A `Runnable` is not a thread.** Any thread can call any object's methods. (`this::tick` is a `Runnable` too.)
 - **The caller decides the thread, not the class.**
 - **The event dispatch thread (EDT) is a loop that Swing runs.** It delivers input and paint events (the Observer pattern).
-- **`repaint()` doesn't paint.** It queues a request on the EDT.
+- **`repaint()` doesn't paint.** It queues a request on the EDT. (It's also safe to call from any thread.)
 - **Two threads + shared fields + no coordination = a data race.**
 - **Games prefer one thread and one loop:** input → update → draw. In Swing, that's `javax.swing.Timer`.
 - **How bugs get found:** logic bugs by tests and slow motion; structural bugs by knowing the rules.
@@ -24,25 +29,35 @@ version again.
   choice of loop.
 - **Period = 1000 ms ÷ frequency.** 60 Hz → 16.67 ms; 16 ms → 62.5 Hz. Speed in px/s = px per tick × ticks per second.
 - **Print to explore, assert to enforce.** `assert` is silent until a rule breaks; off by default, on with `-ea`.
+- **An assert guards a rule against future code.** An assert you've never seen fire proves nothing, same as a test
+  you've never seen go red. (Scott's first run "passed" only because `-ea` wasn't reaching the JVM.)
+- **Put the guard on the seam that stays, not the part you'll swap.** The loop driver (`Timer`, thread, fixed timestep)
+  gets replaced; the panel's own tick method survives every replacement.
+- **A flag only works if something on the other end reads it.** `./gradlew run`: `-P`/`-D` go to Gradle and the build
+  script; `JAVA_OPTS`/`GRADLE_OPTS` to Gradle's JVM; `-ea` for the game has to go in the `run` task
+  (`applicationDefaultJvmArgs`). `JAVA_TOOL_OPTIONS` reaches every JVM (one-off use).
+- **Read the thread off a stack trace.** `Thread.run` → `tick` with no `EventDispatchThread` frames = not the EDT.
 - **Day-one questions for any framework:** what threads exist, who calls my code and on which thread, what may I touch
   from where?
 
 ### Exercises
 
-- [ ] **See the threads.** Write down which thread name each of the two `println`s in `PacManPanel` prints, then remove them.
-- [ ] **See the event loop.** Put a breakpoint in `keyPressed` and read the stack down to `EventDispatchThread.pumpEvents`.
-- [ ] **Field/thread table.** For every field `move()` touches: who writes it, who reads it, and on which thread.
-- [ ] **Slow-motion mode** (500 ms per tick). Good for *seeing* sub-stepping vs. the naive stride at speed 3.
+- [ ] *(optional)* **See the threads.** Old code: which thread name each `println` printed.
+- [ ] *(optional)* **See the event loop.** Put a breakpoint in `keyPressed` and read the stack down to
+  `EventDispatchThread.pumpEvents`. Compare with the `AssertionError` trace from `Thread-0`.
+- [ ] *(optional)* **Field/thread table.** For every field `move()` touches: who writes it, who reads it, and on which
+  thread (old code vs new).
+- [ ] *(optional)* **Slow-motion mode** (500 ms per tick). Good for *seeing* sub-stepping vs. the naive stride at speed 3.
 - [ ] **Measure the jerkiness.** Log tick intervals with `System.nanoTime()` (min/avg/max over ~100 ticks) and count
-  ticks vs. paints per second.
+  ticks vs. paints per second. Deferred to the start of Phase 2's timestep work.
 - [x] **Swap to `Timer`** (`34bcd8e`).
-- [ ] **Rerun the thread-name check** on the new code: `move()`, `paintComponent`, `keyPressed` should all print the
-  same thread. Then remove the `println`s (one is committed in `PacMan.move()`).
-- [ ] **Assert it stays fixed:** `assert SwingUtilities.isEventDispatchThread();`, run with `-ea`. Choose the place
-  carefully: what would it do to the JUnit suite (which runs with `-ea`) if it lived in `PacMan.move()`?
+- [x] **Remove the `println`s** (`9953fe8`).
+- [x] **Assert it stays fixed:** `tick()` extracted in `PacManPanel` with the assert on its first line, called from the
+  `Timer`; `-ea` via `applicationDefaultJvmArgs`; seen firing from `new Thread(this::tick)` (PR #7).
+- [x] **`invokeLater` in `main`** (PR #7).
 
 **Done when:** you can explain which thread runs each method in `PacManPanel`, why the old version raced, and why the
-`Timer` version doesn't.
+`Timer` version doesn't. (Effectively met in the 2026-11-29 session.)
 
 ---
 
@@ -61,6 +76,34 @@ version again.
 
 Newest first.
 
+- **2026-11-29 (late, #2 intro + housekeeping)** — Concept Q&A, no code reviewed. Explained the maze-from-strings helper
+  (characters, not words; same format as the level file; per-test mazes; the loader is a thin wrapper over the same
+  code) and confirmed `Tile[][]` replaces `int[][]` (char = file format, `Tile` = meaning; principle 2). Two design
+  questions given, question rung only: where the char → `Tile` conversion lives; whether `P`/`G` are tiles or spawn
+  data. Not given: either answer. Scott closed the admin bypass and turned on auto-delete head branches (on his word);
+  told it isn't retroactive. Asked whether "see each test fail" is needed: dropped as a retroactive chore (the
+  2026-11-28 hand mutation check already covered it), kept as a habit for new tests; stall puzzle made optional.
+  Docs copied into the repo's `docs/` (uncommitted; Scott's in-progress `PacManPanel.java` change left alone).
+- **2026-11-29 (assert fired, PR #7)** — Read Scott's working tree mid-experiment: `tick()` extracted with the assert,
+  `Timer` commented out, `start()` running `new Thread(this::tick)` once, `invokeLater` in `main`. Assert didn't fire:
+  IntelliJ run config has no VM options and `build.gradle.kts` had no JVM args; `./gradlew run -Pea` sets a Gradle
+  project property, not a JVM flag. Explained the three layers (Gradle/build script, Gradle's JVM, the `run` task's
+  JVM). Given: `applicationDefaultJvmArgs = listOf("-ea")` (config, not a learning answer) and `JAVA_TOOL_OPTIONS=-ea`
+  for one-offs. He added the line and got `AssertionError` from `Thread-0` at `PacManPanel.java:59`; stack trace read
+  together (no EDT frames). Then restored the `Timer`, merged as PR #7 (`dd07019`, merge `1c53e1b`), tree clean. Next
+  up #1 closed. Nit parked: anonymous `ActionListener` could be `e -> tick()`. Still open: IntelliJ run config lacks
+  `-ea`; delete `feature/assertion_for_single_threading`. Scott wondered whether Swing/threading is wasted time; answer:
+  the model transfers (UI threads everywhere, Unity main thread, C#/Go concurrency), Swing specifics don't need to.
+- **2026-11-29 (assert placement)** — Concept Q&A, no code reviewed. Scott asked whether Next up #1's tail is still
+  worth it for a non-production project. Answer: remove `println`s + `invokeLater` yes (cheap, Swing's own rule); the
+  assert is mainly valuable as the design question; measuring deferred to Phase 2. Scott's reasoning, mostly his own:
+  ruled out `PacMan.move()` (JUnit calls it off the EDT; principle 3) and picked `PacManPanel`; guessed `paintComponent`,
+  then corrected himself (`repaint()` only queues). Hints: "would it fire on the old code?" (my wording was loose; meant
+  the equivalent call site, the old `run()` loop); `keyPressed` fails like `paintComponent`. He found `actionPerformed`
+  and pushed back fairly: today it only re-checks Swing's own promise. Explained: the assert guards the rule against
+  future code. Hint: what happens to an assert in `actionPerformed` when Phase 2 replaces the `Timer`? He got the purpose
+  (guard the `move`/`repaint` calls against future threads). **Answer given:** it gets deleted with the `Timer`, so
+  extract a panel tick method and assert there. Minor correction: `repaint()` is thread-safe; `move()` is what matters.
 - **2026-11-28 (Timer landed)** — Scott fixed both findings himself before re-review: `this.timer = ...` (shadowing gone)
   and delay `16`. Swap is correct: move, paint and input all on the EDT. Not run by the reviewer. Explained: period vs
   frequency (he'd guessed 60 Hz = 1 ms); why it now runs ~25 % faster (~145 → ~187 px/s, speed is px per tick); 16 ms

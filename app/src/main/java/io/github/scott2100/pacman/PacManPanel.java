@@ -9,34 +9,12 @@ import javax.swing.*;
 
 class PacManPanel extends JPanel implements KeyListener {
 
-	public static int height = 400;
-	public static int width = 400;
+	public static int tileSize = 20;
+	static Maze pacMaze = Maze.mazeFromFile();
+	public static int height = pacMaze.height() * tileSize;
+	public static int width = pacMaze.width() * tileSize;
 
-	private static final int[][] grid = {
-			{ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 },
-			{ 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
-			{ 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1 },
-			{ 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1 },
-			{ 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1 },
-			{ 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 1 },
-			{ 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1 },
-			{ 1, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 2, 2, 0, 0, 0, 0, 0, 1 },
-			{ 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
-			{ 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
-			{ 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
-			{ 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
-			{ 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
-			{ 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
-			{ 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
-			{ 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
-			{ 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
-			{ 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
-			{ 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 },
-			{ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 },
-	};
-
-	Maze pacMaze = new Maze(grid);
-	PacMan pacMan = new PacMan(20, 20, 20, 3, pacMaze);
+	PacMan pacMan = new PacMan(tileSize, tileSize, tileSize, 3, pacMaze);
 	Timer timer;
 
 	public PacManPanel() {
@@ -74,9 +52,12 @@ class PacManPanel extends JPanel implements KeyListener {
 				if (pacMaze.isWall(row, col)) {
 					g2.setColor(Color.BLUE);
 					g2.drawRect(col * pacMan.getSize(), row * pacMan.getSize(), pacMan.getSize(), pacMan.getSize());
-				} else if (pacMaze.isPill(row, col)) {
+				} else if (pacMaze.isDot(row, col)) {
 					g2.setColor(Color.ORANGE);
 					g2.fillOval(((col * pacMan.getSize()) + 7), ((row * pacMan.getSize()) + 7), 5, 5);
+				} else if (pacMaze.isEnergizer(row, col)) {
+					g2.setColor(Color.ORANGE);
+					g2.fillOval(((col * pacMan.getSize()) + 4), ((row * pacMan.getSize()) + 4), 10, 10);
 				}
 			}
 		}
