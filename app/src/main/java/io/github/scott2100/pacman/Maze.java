@@ -32,6 +32,15 @@ class Maze {
     }
 
     public boolean isWall(int row, int col) {
+		if (row > this.tiles.length - 1) {
+			row = 0;
+		} else if (row < 0) {
+			row = this.tiles.length - 1;
+		} else if (col > this.tiles[0].length - 1) {
+			col = 0;
+		} else if (col < 0){
+			col = this.tiles[0].length - 1;
+		}
 		return this.tiles[row][col] == Tile.WALL;
 	}
 

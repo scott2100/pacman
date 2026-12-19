@@ -10,10 +10,11 @@ import static org.junit.jupiter.api.Assertions.*;
 public class PacManTest {
 
     private PacMan pacman;
+    private Maze maze;
 
     @BeforeEach
     public void setup() {
-        Maze maze = Maze.mazeFrom(
+        maze = Maze.mazeFrom(
                 "#####",
                 "#...#",
                 "#...#",
@@ -21,11 +22,11 @@ public class PacManTest {
                 "###.#",
                 "#####"
         );
-        pacman = new PacMan(40, 20, 20, 1, maze);
     }
 
     @Test
     public void testReverseMovementInTheMiddleOfATileRightToLeft() {
+        PacMan pacman = new PacMan(40, 20, 20, 1, maze);
         pacman.setQueuedDirection(Direction.RIGHT);
 
         for (int i = 0; i < 5; i++) {
@@ -40,6 +41,7 @@ public class PacManTest {
 
     @Test
     public void testShouldNotTurn90DegreesWhenNotCenteredOnTile() {
+        PacMan pacman = new PacMan(40, 20, 20, 1, maze);
         pacman.setQueuedDirection(Direction.RIGHT);
 
         for (int i = 0; i < 5; i++) {
@@ -53,8 +55,7 @@ public class PacManTest {
 
     @Test
     public void testShouldTurnAtTileCentreWhenCrossingItMidTick() {
-        pacman.setPacManY(60);
-        pacman.setSpeed(3);
+        PacMan pacman = new PacMan(40, 60, 20, 3, maze);
         pacman.setQueuedDirection(Direction.RIGHT);
 
         for (int i = 0; i < 6; i++) {
@@ -72,7 +73,7 @@ public class PacManTest {
 
     @Test
     public void testNoStallOnCornerTurns() {
-        pacman.setSpeed(3);
+        pacman = new PacMan(40, 20, 20, 3, maze);
         pacman.setQueuedDirection(Direction.RIGHT);
 
         for (int i = 0; i < 6; i++) {
@@ -88,13 +89,11 @@ public class PacManTest {
 
     @Test
     public void testBufferedTurnWorksCorrectly() {
-        pacman.setPacManX(20);
-        pacman.setPacManY(60);
-        pacman.setSpeed(3);
+        pacman = new PacMan(20, 60, 20, 3, maze);
         pacman.setQueuedDirection(Direction.RIGHT);
-        
+
         pacman.move();
-        
+
         pacman.setQueuedDirection(Direction.DOWN);
         for (int i = 0; i < 13; i++) {
             pacman.move();
@@ -103,7 +102,7 @@ public class PacManTest {
         assertEquals(62, pacman.getPacManY());
     }
 
-    @ParameterizedTest 
+    @ParameterizedTest
     @CsvSource({
         "UP, 40, 20",
         "DOWN, 40, 60",
@@ -111,9 +110,7 @@ public class PacManTest {
         "LEFT, 20, 40"
     })
     void testMovingInAnyDirectionHitsAWall(Direction direction, int x, int y){
-        pacman.setPacManX(40);
-        pacman.setPacManY(40);
-        pacman.setSpeed(3);
+        PacMan pacman = new PacMan(40, 40, 20, 3, maze);
         pacman.setQueuedDirection(direction);
 
         for(int i = 0; i < 20; i++){
@@ -131,5 +128,26 @@ public class PacManTest {
         assertTrue(maze.isWall(0,0));
         assertTrue(maze.isEmpty(2, 1));
         assertTrue(maze.isDot(1,1));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "RIGHT, 23, 20",
+            "LEFT, 57, 20"
+    })
+    void testMovingOffMazeEdgeWrapsAround(Direction direction, int x, int y){
+        Maze maze = Maze.mazeFrom(
+                "####",
+                       "    ",
+                       "####");
+        PacMan pacman = new PacMan(40, 20, 20, 3, maze);
+        pacman.setQueuedDirection(direction);
+
+        for(int i = 0; i < 21; i++){
+            pacman.move();
+        }
+
+        assertEquals(x, pacman.getPacManX());
+        assertEquals(y, pacman.getPacManY());
     }
 }
