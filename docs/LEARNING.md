@@ -1,22 +1,98 @@
-# Pac-Man — Learning Log
+# Pac-Man — What I'm Learning
 
-The companion to [`PLAN.md`](PLAN.md): the learning track, the reading list and the review log. The review log records
-which hints have been given, so later reviews don't repeat them or give away answers.
+My notes: the ideas I've picked up building this, the questions I'm still working on, and what to read next. The plan
+of work is in [`PLAN.md`](PLAN.md). The reviewer's session notes (which hints were given, what was held back) are in
+[`REVIEW-LOG.md`](REVIEW-LOG.md); I don't need to read those.
 
 ---
 
-## Learning track — threads and the Swing event loop
+## Open questions I'm working on
 
-**Status:** core track done. `Timer` loop (`34bcd8e`), EDT guard in `tick()` + `-ea` + `invokeLater` (PR #7), assert
-seen firing. Optional leftovers below (exercises 1–4); measuring moves to Phase 2. If you want to see the old race,
-`git switch --detach 678a13c` runs the old version.
+Questions, not tasks. Answer them in my own words before or while coding.
 
-**Why this was worth it beyond Swing:** every UI framework and most game engines have one thread that owns the screen
-(Unity's main thread, WPF/WinForms' UI thread with `Dispatcher`/`Invoke`, Android's main looper, browsers' event loop).
-Go and C# make starting concurrent work easy, which makes the "who owns this state?" question come up even more often.
-The same day-one questions carry across.
+- **Empty maze.** `floorMod(x, 0)` throws. Should a maze with no rows or columns be allowed to exist at all, and where
+  is the one place to stop it?
+- **Spawn points.** `P` and `G` would go in the level file, but are they tiles? What's under Pac-Man's start position?
+  Once parsed, where does "Pac-Man starts here" go?
+- **One query instead of many.** `Maze` has an `isX` method per tile type. What would a caller need to ask "what's
+  here?" for any type?
+- **Where does the controller live** once Key Bindings replace `KeyListener`, and what should it hand to the model: a key
+  code, a `Direction`, or something else?
+- **Animation.** Should the mouth chomp with *time* or with *distance moved*? Who owns the current mouth angle? (More
+  questions for each animation block are in PLAN Phase A.)
+- *(optional puzzle)* Why does the stall test only go red when the wall check runs before the turn check **and** the
+  wall stop wastes the sub-step, but not with either change alone?
+- *(optional)* Why did the four 1-px tests still pass unchanged after sub-stepping?
 
-### Key ideas
+---
+
+## Key ideas
+
+### Design and architecture
+
+- **One source of truth.** Every fact is stored once, in one form. When the same thing lives in two places (an `int[][]`
+  and a `Tile` enum; a character in the enum constructor *and* in a switch), they drift apart and disagree.
+- **`static` means "belongs to the class", not "there's only one".** A `static` field is shared by every object of that
+  class. Even if the game has one maze, the tests build a dozen, and a `static` grid makes the last one built win for
+  all of them. If each object should have its own copy, the field isn't `static`.
+- **Constructors build; setters invite teleporting.** If only tests need a setter, the constructor can probably do the
+  job. Removing the setter means nothing in the game can move Pac-Man behind his back.
+- **Ubiquitous language.** Name things in code the way the domain does: `DOT` and `ENERGIZER`, because that's what the
+  arcade and *The Pac-Man Dossier* call them. Then reading about the real game maps straight onto the code.
+- **Ports and adapters.** Keep "where data comes from" apart from "what it means". `Maze.mazeFrom(String...)` is the
+  core; a test's strings, a level file, or a future web request are each a small loader that produces lines and hands
+  them over. Swapping platforms then only touches the small part.
+- **Validate at the boundary.** Check outside data (level files, later input and config) once, where it enters, with
+  errors that say exactly what and where (row, column, character). Code inside can then trust it.
+- **Classpath resources, not file paths.** `Path.of("...")` is relative to wherever the program was started, and inside
+  a jar there's no file at all. Files in `src/main/resources` ship with the app and are read through the class loader.
+  Levels that are part of the game ship in the jar; levels players make would live outside it.
+- **YAGNI ("you aren't gonna need it").** Don't build level switching before there's a level 2. A method parameter
+  isn't stored state, so passing a name in later is cheap.
+- **Model and view.** The model (`PacMan`, `Maze`, `Tile`, `Direction`) is what's true; the view is how it's shown.
+  Dependencies point one way: the view knows the model, the model never knows the view. That's the universal part of
+  MVC and all its cousins (MVP, MVVM, Elm/Redux, ECS).
+- **Games bend MVC.** Classic MVC is event-driven: the model changes, then notifies the views. A game is loop-driven:
+  the world moves every tick and the whole screen is redrawn every frame. Input is recorded and applied in the next
+  update (`queuedDirection` already works this way). Engines use entity-component designs for the game world; MVC-style
+  patterns survive in game UI and menus.
+- **Make the change easy, then make the easy change** (Kent Beck). A big migration is a series of small steps where
+  the tests stay green after each one, not one giant refactor.
+
+### Testing
+
+- **Write the test first, and watch it go red.** A test you've never seen fail proves nothing. A compile error or an
+  exception counts as red, as long as it's red *for the bug you're fixing*.
+- **A test needs an assertion.** A test with no assert only catches crashes; once the crash is fixed it passes whatever
+  the code does.
+- **Ask: what's the simplest wrong code that would still pass?** If "every tile is a wall" passes your maze test, the
+  test doesn't check enough.
+- **Work out expected values by hand**, never by running the code under test. Pick inputs so the expected value is one
+  you can explain in a sentence.
+- **Each test arranges what it needs.** Shared setup keeps only what's really shared (like the maze). A small helper in
+  the test class can fill in the boring values, but whatever the test is *about* stays visible in the test itself.
+- **Leaning on the compiler.** Make the change you want (like deleting setters), and the compile errors become the list
+  of callers to fix. Behaviour mustn't change: fix the setup, never the expected numbers. When the unchanged numbers
+  fail, they've caught a mistake (they caught three when the setters went).
+
+### Game development
+
+- **Simulation vs presentation.** "What happens" and "what it looks like" are separate. Simulation bugs get fixed in
+  the simulation, not hidden by drawing tricks.
+- **Events vs states.** A tile centre is an event you can step over at speed 3. Check crossings, or sub-step, rather
+  than testing for exact equality.
+- **Size vs last index.** Indexes count from 0, sizes from 1: a maze 4 wide has columns 0–3, so the last index is
+  size − 1. Wrap by the *size* (`floorMod(col, width())`): its results are exactly the valid indexes.
+- **`x % n` for 0 ≤ x < n is x itself** (it's division that gives 0). `floorMod(83, 80)` = 3, `floorMod(80, 80)` = 0,
+  `floorMod(−3, 80)` = 77. Check in `jshell` when unsure.
+- **Wrapping keeps the overshoot.** Walking off one edge doesn't snap you to the other; you come out as far past the
+  edge as you went in. That's a remainder, which is why the answer is modulo the maze width.
+- **Speed in px per tick isn't speed.** A tick isn't always the same length, so movement should advance by elapsed time
+  (fixed timestep), and drawing can interpolate between steps for smooth motion.
+- **Animation lives on the view side.** Frames, blink timers and interpolation belong to the view; the model only
+  exposes facts (position, direction, moving or stopped, timers).
+
+### Threads and the Swing event loop
 
 - **A `Runnable` is not a thread.** Any thread can call any object's methods. (`this::tick` is a `Runnable` too.)
 - **The caller decides the thread, not the class.**
@@ -29,8 +105,8 @@ The same day-one questions carry across.
   choice of loop.
 - **Period = 1000 ms ÷ frequency.** 60 Hz → 16.67 ms; 16 ms → 62.5 Hz. Speed in px/s = px per tick × ticks per second.
 - **Print to explore, assert to enforce.** `assert` is silent until a rule breaks; off by default, on with `-ea`.
-- **An assert guards a rule against future code.** An assert you've never seen fire proves nothing, same as a test
-  you've never seen go red. (Scott's first run "passed" only because `-ea` wasn't reaching the JVM.)
+- **An assert guards a rule against future code.** An assert I've never seen fire proves nothing, same as a test I've
+  never seen go red. (My first run "passed" only because `-ea` wasn't reaching the JVM.)
 - **Put the guard on the seam that stays, not the part you'll swap.** The loop driver (`Timer`, thread, fixed timestep)
   gets replaced; the panel's own tick method survives every replacement.
 - **A flag only works if something on the other end reads it.** `./gradlew run`: `-P`/`-D` go to Gradle and the build
@@ -38,26 +114,45 @@ The same day-one questions carry across.
   (`applicationDefaultJvmArgs`). `JAVA_TOOL_OPTIONS` reaches every JVM (one-off use).
 - **Read the thread off a stack trace.** `Thread.run` → `tick` with no `EventDispatchThread` frames = not the EDT.
 - **Day-one questions for any framework:** what threads exist, who calls my code and on which thread, what may I touch
-  from where?
+  from where? (The same questions apply to Unity's main thread, WPF's UI thread, Android's main looper and the browser's
+  event loop.)
 
-### Exercises
+### Java details
 
-- [ ] *(optional)* **See the threads.** Old code: which thread name each `println` printed.
+- **`+` joins strings at compile time.** `"###" + "#.#"` is one string; varargs need commas.
+- **`String.valueOf(list)`** gives `"[a, b, c]"`, brackets and all. `list.toArray(String[]::new)` gives an array.
+- **Enum constants exist exactly once**, so compare them with `==`.
+- **Integer division and `%` round toward zero:** `-1 / 20` is `0` and `-1 % 20` is `-1`. `Math.floorDiv` and
+  `Math.floorMod` round down instead.
+- **Off-by-one at the edge:** an array of length 28 has indexes 0–27, so index 28 is already out of bounds.
+- **Exceptions in a `static` initializer** surface as `ExceptionInInitializerError`, wrapping the real error, before
+  any window appears.
+
+### Git and process
+
+- **Branch before you start editing.** `git switch -c <name>` keeps uncommitted work.
+- **One branch, one idea; one commit, one reason.** Code and docs in separate commits; unrelated changes on separate
+  branches.
+- **Check `git log` and `git status` before you trust what you think the state is.** (Applies to reviewers too.)
+- **Uncommitted work lives in exactly one folder.** A local commit on a branch, even a messy one, survives deleting or
+  re-cloning; uncommitted changes don't. Commit early on a branch, tidy later.
+- **The second pass.** When it works, before committing: one sentence for what it does, anything stated twice, the
+  edges (0, −1, last index, empty), leftovers (prints, stale comments, commented-out code), names.
+- **Don't force-push shared history.**
+
+---
+
+## Exercises
+
+- [ ] **Measure the jerkiness.** Log tick intervals with `System.nanoTime()` (min/avg/max over ~100 ticks) and count
+  ticks vs paints per second. Now the first item of PLAN Phase A1.
 - [ ] *(optional)* **See the event loop.** Put a breakpoint in `keyPressed` and read the stack down to
   `EventDispatchThread.pumpEvents`. Compare with the `AssertionError` trace from `Thread-0`.
 - [ ] *(optional)* **Field/thread table.** For every field `move()` touches: who writes it, who reads it, and on which
-  thread (old code vs new).
-- [ ] *(optional)* **Slow-motion mode** (500 ms per tick). Good for *seeing* sub-stepping vs. the naive stride at speed 3.
-- [ ] **Measure the jerkiness.** Log tick intervals with `System.nanoTime()` (min/avg/max over ~100 ticks) and count
-  ticks vs. paints per second. Deferred to the start of Phase 2's timestep work.
-- [x] **Swap to `Timer`** (`34bcd8e`).
-- [x] **Remove the `println`s** (`9953fe8`).
-- [x] **Assert it stays fixed:** `tick()` extracted in `PacManPanel` with the assert on its first line, called from the
-  `Timer`; `-ea` via `applicationDefaultJvmArgs`; seen firing from `new Thread(this::tick)` (PR #7).
-- [x] **`invokeLater` in `main`** (PR #7).
-
-**Done when:** you can explain which thread runs each method in `PacManPanel`, why the old version raced, and why the
-`Timer` version doesn't. (Effectively met in the 2026-11-29 session.)
+  thread (old code vs new). The old race can be run with `git switch --detach 678a13c`.
+- [ ] *(optional)* **Slow-motion mode** (500 ms per tick). Good for *seeing* sub-stepping vs the naive stride at speed 3.
+- [x] Swap to `Timer` (`34bcd8e`); remove the `println`s (`9953fe8`); EDT assert in `tick()` seen firing, `-ea`,
+  `invokeLater` in `main` (PR #7).
 
 ---
 
@@ -65,130 +160,8 @@ The same day-one questions carry across.
 
 - Oracle Java Tutorial → "Concurrency in Swing".
 - Robert Nystrom, *Game Programming Patterns* → "Game Loop", "Update Method", "Observer", "State", "Component".
-- Glenn Fiedler, "Fix Your Timestep!" (Phase 2).
+- Glenn Fiedler, "Fix Your Timestep!" (PLAN Phase A2).
 - Jamey Pittman, *The Pac-Man Dossier* (Phase 4: ghost targeting and modes).
 - Optional: Brian Goetz et al., *Java Concurrency in Practice*, chapters 1–3 and 9.
-- Mutation testing (Phase 1 aside): what PIT (pitest.org) automates is exactly the "break it on purpose" check you do by hand.
-
----
-
-## Review log
-
-Newest first.
-
-- **2026-11-29 (late, #2 intro + housekeeping)** — Concept Q&A, no code reviewed. Explained the maze-from-strings helper
-  (characters, not words; same format as the level file; per-test mazes; the loader is a thin wrapper over the same
-  code) and confirmed `Tile[][]` replaces `int[][]` (char = file format, `Tile` = meaning; principle 2). Two design
-  questions given, question rung only: where the char → `Tile` conversion lives; whether `P`/`G` are tiles or spawn
-  data. Not given: either answer. Scott closed the admin bypass and turned on auto-delete head branches (on his word);
-  told it isn't retroactive. Asked whether "see each test fail" is needed: dropped as a retroactive chore (the
-  2026-11-28 hand mutation check already covered it), kept as a habit for new tests; stall puzzle made optional.
-  Docs copied into the repo's `docs/` (uncommitted; Scott's in-progress `PacManPanel.java` change left alone).
-- **2026-11-29 (assert fired, PR #7)** — Read Scott's working tree mid-experiment: `tick()` extracted with the assert,
-  `Timer` commented out, `start()` running `new Thread(this::tick)` once, `invokeLater` in `main`. Assert didn't fire:
-  IntelliJ run config has no VM options and `build.gradle.kts` had no JVM args; `./gradlew run -Pea` sets a Gradle
-  project property, not a JVM flag. Explained the three layers (Gradle/build script, Gradle's JVM, the `run` task's
-  JVM). Given: `applicationDefaultJvmArgs = listOf("-ea")` (config, not a learning answer) and `JAVA_TOOL_OPTIONS=-ea`
-  for one-offs. He added the line and got `AssertionError` from `Thread-0` at `PacManPanel.java:59`; stack trace read
-  together (no EDT frames). Then restored the `Timer`, merged as PR #7 (`dd07019`, merge `1c53e1b`), tree clean. Next
-  up #1 closed. Nit parked: anonymous `ActionListener` could be `e -> tick()`. Still open: IntelliJ run config lacks
-  `-ea`; delete `feature/assertion_for_single_threading`. Scott wondered whether Swing/threading is wasted time; answer:
-  the model transfers (UI threads everywhere, Unity main thread, C#/Go concurrency), Swing specifics don't need to.
-- **2026-11-29 (assert placement)** — Concept Q&A, no code reviewed. Scott asked whether Next up #1's tail is still
-  worth it for a non-production project. Answer: remove `println`s + `invokeLater` yes (cheap, Swing's own rule); the
-  assert is mainly valuable as the design question; measuring deferred to Phase 2. Scott's reasoning, mostly his own:
-  ruled out `PacMan.move()` (JUnit calls it off the EDT; principle 3) and picked `PacManPanel`; guessed `paintComponent`,
-  then corrected himself (`repaint()` only queues). Hints: "would it fire on the old code?" (my wording was loose; meant
-  the equivalent call site, the old `run()` loop); `keyPressed` fails like `paintComponent`. He found `actionPerformed`
-  and pushed back fairly: today it only re-checks Swing's own promise. Explained: the assert guards the rule against
-  future code. Hint: what happens to an assert in `actionPerformed` when Phase 2 replaces the `Timer`? He got the purpose
-  (guard the `move`/`repaint` calls against future threads). **Answer given:** it gets deleted with the `Timer`, so
-  extract a panel tick method and assert there. Minor correction: `repaint()` is thread-safe; `move()` is what matters.
-- **2026-11-28 (Timer landed)** — Scott fixed both findings himself before re-review: `this.timer = ...` (shadowing gone)
-  and delay `16`. Swap is correct: move, paint and input all on the EDT. Not run by the reviewer. Explained: period vs
-  frequency (he'd guessed 60 Hz = 1 ms); why it now runs ~25 % faster (~145 → ~187 px/s, speed is px per tick); 16 ms
-  ≠ exactly 60 Hz. Explained `assert` + `-ea` (IntelliJ VM options; Gradle `applicationDefaultJvmArgs`; Gradle tests
-  already enable assertions). Question left open: where should the EDT assert live, given JUnit calls `move()` off the
-  EDT and the model shouldn't know Swing (principle 3)? Process: committed and pushed `34bcd8e` straight to `main`
-  (code + docs mixed, `println` included). Advice: leave it, don't force-push shared history; check CI on that commit;
-  don't delete a branch whose name already exists, switch to it or pick a new name. Finding: the direct push was
-  accepted despite the required check, so admin bypass is on; added to Phase 0. PLAN updated: Next up #1 done except
-  its tail. Open from before: `invokeLater` in `main`; the option-B read-then-clear question.
-- **2026-11-28 (Timer review, uncommitted)** — Reviewed Scott's first `Timer` swap in the working tree, on `main` (not
-  yet branched). Good: `javax.swing.Timer` import, `Runnable`/`run()` removed, `move()` then `repaint()`, separate
-  `start()` called by the owner (`PacManFrame`) after `setVisible`. Findings, as hints only: (1) line 48 declares a
-  *local* `Timer timer` that shadows the field, so `start()` will throw an NPE; hint given: "how many variables named
-  `timer` are there?" (concept name "shadowing" given). (2) Delay `0`: question asked, what does 0 mean and what does it
-  do to speed in px/second; pointer back to the 60 Hz reasoning. (3) `main` still builds the frame off the EDT; question
-  only, pointer to `invokeLater`. Process: on `main` with code + docs changes mixed; told to `git switch -c
-  fix/swing-timer-loop` (keeps uncommitted work) and commit code and docs separately. Asked whether exercises 1–3 were
-  done before the swap. Not run (didn't build on device).
-- **2026-11-28 (late, smoothness)** — Read `PacManPanel` (no changes). Scott asked whether option A (Timer) looks worse
-  than B (`BufferStrategy`), since motion is jerky. Answer: the jerkiness is mostly not A vs B. Suspects named:
-  `sleep(20)` after the work gives an uneven ~45–50 Hz tick against a 60 Hz (or 120 Hz ProMotion) display, so 3 px steps
-  land as 3/3/0/3 per refresh; the race (paint mid-`move()`); `repaint()` coalescing; line 51 allocating a new image
-  every frame (garbage, and duplicates `setDoubleBuffered`). Honest limit: Java2D has no reliable vsync, so even B isn't
-  perfect; that's why LWJGL/LibGDX exist. Arcade Pac-Man was smooth because its step was locked to the display. Plan:
-  Timer swap for correctness, then measure (new exercise), then Phase 2 timestep/interpolation. Also covered: implementing
-  `KeyListener` ≠ registering (`addKeyListener`), key events go OS → window → focus manager → focus owner; option-B
-  mailbox: `volatile` latest-intent fits a joystick; queue fits when every event counts; challenge left open: the
-  read-then-clear race with two writers (pointer: `AtomicReference.getAndSet`). Constructors build, owners start:
-  `start()` called by whoever does `new PacManPanel()`. Also: learning worry ("I'd never have found the race alone")
-  answered with unknown unknowns + day-one framework questions. Not given: any `Timer` code.
-- **2026-11-28 (late)** — Concept Q&A, no code reviewed. Explained the six key ideas. Scott restated the model
-  correctly (Thread-0 runs `run()` → `move()`; `repaint()` posts; EDT calls `paintComponent`; torn x/y). Corrections
-  given: "the thread calls `run()`", not "the run thread"; `repaint()` itself runs on Thread-0, only the paint runs on
-  the EDT. Separated two issues: *starting a thread in the constructor* (leaking `this` before construction finishes)
-  vs. *having a second thread at all* (the real cause of the race). Why tutorials do it: the `Runnable` game-thread
-  pattern is sound with active rendering (`BufferStrategy`, drawing on your own thread) and gives timing control; mixed
-  with Swing's passive `repaint()` it races, but rarely enough to look fine. Hint given (question rung only): x/y are
-  not the only shared fields; the field/thread table will find the other. Advice: no big reading detour; read
-  "Concurrency in Swing" only, then exercises 1–3, then the swap. Still not given: any `Timer` code.
-- **2026-11-28 (evening)** — Plan review, no code changed. `main` at `678a13c`, tree clean: PRs #5 and #6 merged
-  the movement tests (5 methods / 9 runs, green on CI). Old Next up #1 and #2 closed; Swing `Timer` is now #1. Verified
-  from git: 27/53/62 still uncommented (parked), merged branches still around (list updated in Phase 0), local
-  `refactoring` already gone. Not verifiable from git: whether each new test was watched going red, so it stays open.
-  Hints given for the `Timer` swap (Phase 2), rungs 1–2 only: where to look (constructor + `run()`), which thread runs
-  the `ActionListener`, `repaint()`-before-`move()` ordering, `sleep` vs `Timer` timing guarantees, why an `assert`
-  and not a unit test. Not given: any `Timer` code. Advice: do thread exercises 1–3 on the *current* code first,
-  because after the swap there's no race left to observe. Minor process note: `8016a19` mixed test renames and docs
-  in one commit (principle 9).
-- **2026-11-28 (follow-up)** — Scott had already pulled, branched (`test/movement-rules`), pushed `116fbf9`, moved the
-  workflow to JDK 21 (PR #4) and made CI a required check; the earlier review ran before those commits landed. Branch
-  protection taken on his word (not visible from git). Uncommitted: test renames to one `test…` style, typo, `i < 1`
-  loop. Open hint carried over: why the stall mutant needs both changes to fail.
-- **2026-11-28 (code review)** — Reviewed the uncommitted `PacManTest` changes. Gradle not run (no JUnit or network in
-  the review VM); the model classes plus a plain-Java copy of every test were compiled and run on JDK 21: all 9 runs
-  pass. Mutation check, by hand: naive stride (`x += dx*speed`) fails 7 of 9; refused turn clears the queue fails
-  `bufferedTurnWorksCorrectly`; `DOWN.dy = -1` fails 3; **stall** mutants: wall-stop `continue` alone passes everything,
-  swapping the two `if`s alone passes everything, both together fail `noStallOnCornerTurns` (26 vs 27), `midTick` and
-  `buffered`. The old plan note claiming `continue` alone breaks it was wrong; corrected. Hint given: work out why
-  neither change alone is enough (question rung only, no answer). Process finding: local `main` is at `96277be`, one
-  commit behind GitHub (`d4811a8`, the CI commit), same as the 11-24 review; told to `git pull` before branching. The
-  two old wall tests are already deleted in the working tree. Test count is 5 methods / 9 runs, not 7 / 10.
-- **2026-11-28** — Plan cleanup, no code reviewed (no folder connected). Added a ranked "Next up" table at the top of
-  PLAN. Order: land tests → required CI → Swing Timer → level file + string-maze helper → maze drawing → pellets/score →
-  shared movement + ghost. Folded the four test principles into one, cut principles 15 → 10, parked cosmetic test
-  tidy-ups, merged duplicate weak-point rows. New Phase 3b "Draw a proper maze": hints given up to rung 2 (what does a
-  wall tile need to know about its neighbours; four yes/no facts → one number; search term "bitmask autotiling"), plus an
-  alternative to compare (draw only edges that border open tiles). Not given: the 16-case mapping or any drawing code.
-- **2026-11-24** — Full review and plan rewrite. Compiled the model classes in a scratch harness (JDK 21; Gradle not
-  run): all 5 tests pass; every speed from 1 to 25 stops exactly on x=60 at a wall; an open row off the grid edge throws
-  `ArrayIndexOutOfBoundsException` at x=0. New weak points, each given as a hint only: torn x/y reads across threads,
-  tile size owned by `PacMan`, `int[][]` vs `Tile` (two representations), test-only public setters, swapped
-  width/height, `-1 / 20 == 0` for the tunnel. The reviewer first said there was no CI: wrong, because the local copy
-  was one commit behind GitHub, where `d4811a8` added "Java CI with Gradle". Open: make it a required check, and check
-  JDK 17 (workflow) vs 21 (toolchain). Concept given: "who owns this?". Plan restructured: phases reordered (ghosts
-  before art), tests folded into each phase, plain checkboxes, review log and learning track moved here.
-- **2026-11-22 (evening)** — Sub-stepping implemented in `move()`; game runs at speed 3. The new speed test can't tell
-  sub-stepping from the naive stride (both give 55); hint given, not the answer. `Tiles.java` renamed to `Tile.java`.
-  Added principles 13 and 14. Position representation decided for now: sub-stepping.
-- **2026-11-22** — `main` green (`41cfd80`). Reversal on `feature/reversal-mid-tile` (`ad31099`). Two new tests. Speed
-  discussed: the bug is skipping the tile-centre *event*, not rendering. Hint given: sub-stepping. Added principle 12.
-- **2026-11-21 (evening)** — `Maze` encapsulated; three row/col or negation bugs found and fixed; added principle 11.
-- **2026-11-21 (code review)** — `main` red after the PR #1 merge; CI promoted to Phase 0. Decided: ASCII level
-  resource, reversal via `Direction.opposite()`, CI. Added principle 10.
-- **2026-11-20** — A test was passing by accident; decided `Maze(int[][] grid)`; added principle 9.
-- **2026-11-18** — Corner stall fixed; added principle 8 and the threads learning track.
-- **2026-11-17** — Added movement sub-phases and a `Game` class to the plan.
-- **2026-11-08** — First version of the plan.
+- Kent Beck, *Tidy First?*; John Ousterhout, *A Philosophy of Software Design*; Martin Fowler, *Refactoring* (dip in).
+- Mutation testing: PIT (pitest.org) automates the "break it on purpose" check done by hand in reviews.
