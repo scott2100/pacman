@@ -3,7 +3,7 @@ package io.github.scott2100.pacman;
 class PacMan {
 	private int pacmanX;
 	private int pacmanY;
-	private int speed;
+	private final int speed;
 	private final int size;
 	private Direction direction = Direction.STOPPED;
 	private Direction queuedDirection = Direction.STOPPED;
@@ -27,12 +27,14 @@ class PacMan {
 				}
 			}
 
-			this.setPacManX(this.getPacManX() + direction.getDx());
-			this.setPacManY(this.getPacManY() + direction.getDy());
+			this.pacmanX = this.getPacManX() + direction.getDx();
+			this.pacmanY = this.getPacManY() + direction.getDy();
+			this.pacmanX = Math.floorMod(this.pacmanX, (maze.width() * size));
+			this.pacmanY = Math.floorMod(this.pacmanY, (maze.height() * size));
 		}
 	}
 
-	public PacMan(int x, int y, int size, int speed, Maze maze) {
+    public PacMan(int x, int y, int size, int speed, Maze maze) {
 		this.pacmanX = x;
 		this.pacmanY = y;
 		this.size = size;
@@ -44,24 +46,12 @@ class PacMan {
 		return this.speed;
 	}
 
-	public void setSpeed(int speed) {
-		this.speed = speed;
-	}
-
 	public int getPacManX() {
 		return pacmanX;
 	}
 
 	public int getPacManY() {
 		return pacmanY;
-	}
-
-	public void setPacManX(int pacmanX) {
-		this.pacmanX = pacmanX;
-	}
-
-	public void setPacManY(int pacmanY) {
-		this.pacmanY = pacmanY;
 	}
 
 	public void setQueuedDirection(Direction queuedDirection) {
