@@ -1,12 +1,10 @@
 # Pac-Man — Development Plan
 
-**Status (2026-12-18):** `main` at `cc31e34`. Next up #1 is done: PR #9 (`a7d9760`) wraps the tunnel. `PacMan` wraps
-its pixel position with `Math.floorMod(x, width × tile size)` every sub-step; `Maze.isWall` wraps the looked-up row
-and column, so the look-ahead no longer crashes and solid edges still read as walls. The test-only setters are gone
-(tests build their own `PacMan`). Verified in a `javac` harness: all old tests, both wrap directions, and the real
-level's tunnel both ways. Uncommitted on `main`: `isWall` simplified to two `floorMod` lines (correct), and the LEFT
-wrap case commented out in the test (restore it; it passes). Docs were lost with the old folder on 2026-12-18 and
-restored from the reviewer's copies. **Next:** #2 below, harden the level loader.
+**Status (2026-12-30):** `main` at `512ec66`; #3 (maze drawing) started, uncommitted in `PacManPanel`: walls now draw
+one line per open side and join up into corridors. Tunnel wrap (PR #9) and the `isWall` `floorMod` refactor (PR #10) are
+merged, and the LEFT wrap test is back. Clean Gradle build, 12 of 12 test runs pass; the real level loads as 28×31 with
+240 dots and 4 energizers. New finding: Pac-Man can walk through the ghost door (see weak points). **Next:** tidy,
+branch and commit the walls (#3), then #2, harden the level loader.
 
 **Goal:** turn a working maze-walker into a small, clean, tested Pac-Man that looks like the real thing, without a
 rewrite. Swing stays.
@@ -151,7 +149,7 @@ Right now each wall tile is an outlined square. The arcade draws thin blue outli
 
 - [x] Dots as small circles, energizers as big ones (PR #8; the big one is drawn slightly off-centre).
 - [ ] A `MazeRenderer` (view side) that draws walls from the model's queries only.
-- [ ] Walls that connect to their neighbours instead of separate blocks.
+- [x] Walls that connect to their neighbours instead of separate blocks (open-edge approach; uncommitted).
 - [ ] Ghost door drawn (it's in the model as `GHOST_DOOR`, nothing draws it yet).
 - [ ] Draw the static walls once into a `BufferedImage` and reuse it every frame.
 
@@ -252,6 +250,8 @@ Hints, not fixes.
 
 | Severity | Problem | Where | Hint | Fixed by |
 |---|---|---|---|---|
+| Medium | Pac-Man can walk through the ghost door into the ghost house. | `Maze`, `PacMan` | Which question does `move()` ask about the tile ahead, and what does it answer for `-`? Will a ghost need the same answer? | Before Phase 4 (small enough to do now) |
+| Low | Vertical wrapping is untested: deleting it, or wrapping y by the width, still passes every test. | `PacManTest` | What maze shape would make each of those go red? | When next touching tests |
 | Medium | Ragged rows not rejected; a short row leaves `null` tiles that walk like floor; a long one throws without saying where. | `Maze.mazeFrom` | Trace `"#."` as the middle row. | Next up #2 |
 | Medium | Tile size owned by two classes. | `PacMan`, `PacManPanel` | If a ghost were a different size, which tile size is right? | Phase 1 |
 | Low | Start position hard-coded in the panel. | `PacManPanel` | Is "Pac-Man starts here" level data? | Phase 1 / 3a |
