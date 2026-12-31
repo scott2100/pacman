@@ -49,43 +49,25 @@ class PacManPanel extends JPanel implements KeyListener {
 
 		for (int row = 0; row < pacMaze.height(); row++) {
 			for (int col = 0; col < pacMaze.width(); col++) {
-				// check which tile edges an open border tile
-				// we go row, check all columns, then next row
-				// we check each tile at current row col
-				// likely I will have to do:
-				//isWall(tileLeft) (row, col-1)
-				//isWall(tileRight) (row, col+1)
-				//isWall(tileUp) (row-1, col)
-				//isWall(tileDown) (row+1, col)
-				//Two questions to finish the check
 
-				//1. Which tiles should ask these four questions at all: every tile, or only one kind?
-				//		2. You want a line where the neighbour is open. isWall tells you the opposite, so what do you do with its answer?
-
-				/*
-				if (pacMaze.isWall(row, col)) {
-					g2.setColor(Color.BLUE);
-					g2.drawRect(col * pacMan.getSize(), row * pacMan.getSize(), pacMan.getSize(), pacMan.getSize());
-				}
-				*/
 				boolean wallLeft = false, wallRight = false, wallUp = false, wallDown = false;
 				g2.setColor(Color.BLUE);
 
 				if (pacMaze.isWall(row, col)) {
 
-					if(pacMaze.isWall(row-1, col)){
+					if(!pacMaze.isWall(row-1, col)){
 						g2.drawLine(col * pacMan.getSize(), row * pacMan.getSize(), (col+1) * pacMan.getSize(), row * pacMan.getSize());
 					}
 
-					if(pacMaze.isWall(row+1, col)){
+					if(!pacMaze.isWall(row+1, col)){
 						g2.drawLine(col * pacMan.getSize(), (row + 1) * pacMan.getSize(), (col+1) * pacMan.getSize(), (row + 1) * pacMan.getSize());
 					}
 
-					if(pacMaze.isWall(row, col-1)){
+					if(!pacMaze.isWall(row, col-1)){
 						g2.drawLine(col * pacMan.getSize(), row * pacMan.getSize(), col * pacMan.getSize(), (row + 1) * pacMan.getSize());
 					}
 
-					if(pacMaze.isWall(row, col+1)){
+					if(!pacMaze.isWall(row, col+1)){
 						g2.drawLine((col + 1) * pacMan.getSize(), row * pacMan.getSize(), (col + 1) * pacMan.getSize(), (row + 1) * pacMan.getSize());
 					}
 				}
