@@ -4,6 +4,26 @@ The reviewer's session notes, newest first: what was reviewed, how it was checke
 answers were held back, so later reviews don't repeat hints or give answers away. Scott's own notes are in
 [`LEARNING.md`](LEARNING.md); the plan is in [`PLAN.md`](PLAN.md).
 
+- **2026-12-30 (maze drawing, re-check)** — Scott wrote all four open-side rules himself after the "fence panel per side"
+  model. Verified: build clean, 12/12 test runs, headless render shows clean joined outlines. He asked why the bottom
+  line is flat (reads the `drawLine` arguments as a move down). Hint given: work out the four numbers for (4,5), label
+  them, see which changes; recheck the start corner. Not given: the answer. Left: ghost door undrawn, old comments and
+  commented-out code, still on `main`.
+- **2026-12-30 (maze drawing, WIP on `main`)** — Uncommitted `PacManPanel` wall drawing, #3 started ahead of #2. Verified:
+  clean Gradle build, 12/12 test runs (none cover drawing); panel rendered headless to an image, and each wall tile's
+  drawn edges compared with its open-neighbour edges: 80 of 488 match. Scott's comments show he already has the two
+  questions "which tiles ask?" (answered: walls) and "what do you do with `isWall`'s answer?" (open). Findings: lines are
+  drawn where neighbours *are* walls; only the left and top edges can ever be drawn; leftover probe line; edits on
+  `main`. Hints given: trace of (3,3) and (4,3), four questions vs two lines, concept "a wall outline is a boundary"
+  (coastline analogy). Not given: the condition, the four line coordinates, code.
+- **2026-12-27 (re-check after pull, `512ec66`)** — The reviewer first reviewed a stale clone (`beeb3d5`) without fetching;
+  its findings (sticking at x=39, `speed` ignored, key-array exception, two threads) are all fixed on `main`. Verified:
+  clean Gradle build, 12/12 test runs; scratch harness on the real level for wall stops and the tunnel both ways.
+  Mutants: x wrap, col wrap, reversal and wall stop are caught; no y wrap, y wrapped by width, and no row wrap in
+  `isWall` all survive. New: Pac-Man walks through the ghost door, (260,220) DOWN → (260,300). Hints given (question
+  rung): what does `move()` ask about the tile ahead, what is the answer for `-`, would a ghost want the same one;
+  which maze shape turns the vertical mutants red. README is stale (threading, window size, level layout, pill names):
+  left to Scott. Not given: code, or the shape of the door fix.
 - **2026-12-18 (docs restored, isWall refactor)** — The old folder was deleted; Scott re-cloned into
   `~/personal-projects/pacman`. Code recovered from the reviewer's staged copies; he then merged PR #9 (`a7d9760`,
   tunnel wrap + setters removed). Docs restored from the reviewer's copies (this log lost its 2026-12-17 entries;
