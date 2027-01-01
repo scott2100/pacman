@@ -1,167 +1,134 @@
 # Pac-Man — What I'm Learning
 
-My notes: the ideas I've picked up building this, the questions I'm still working on, and what to read next. The plan
-of work is in [`PLAN.md`](PLAN.md). The reviewer's session notes (which hints were given, what was held back) are in
-[`REVIEW-LOG.md`](REVIEW-LOG.md); I don't need to read those.
+Ideas I've picked up building this, questions I'm still working on, and what to read. The work itself is in
+[`PLAN.md`](PLAN.md).
 
 ---
 
-## Open questions I'm working on
+## Open questions
 
-Questions, not tasks. Answer them in my own words before or while coding.
+Answer in my own words before or while coding. Step-specific questions sit with their step in the plan.
 
-- **Empty maze.** `floorMod(x, 0)` throws. Should a maze with no rows or columns be allowed to exist at all, and where
-  is the one place to stop it?
-- **Spawn points.** `P` and `G` would go in the level file, but are they tiles? What's under Pac-Man's start position?
+- **Spawn points.** `P` and `G` could go in the level file, but are they tiles? What's under Pac-Man's start position?
   Once parsed, where does "Pac-Man starts here" go?
-- **One query instead of many.** `Maze` has an `isX` method per tile type. What would a caller need to ask "what's
-  here?" for any type?
+- **One query instead of many.** What would a caller need to ask `Maze` to learn "what's here?" for any tile type?
 - **Where does the controller live** once Key Bindings replace `KeyListener`, and what should it hand to the model: a key
   code, a `Direction`, or something else?
-- **Animation.** Should the mouth chomp with *time* or with *distance moved*? Who owns the current mouth angle? (More
-  questions for each animation block are in PLAN Phase A.)
-- *(optional puzzle)* Why does the stall test only go red when the wall check runs before the turn check **and** the
-  wall stop wastes the sub-step, but not with either change alone?
-- *(optional)* Why did the four 1-px tests still pass unchanged after sub-stepping?
+- **Empty maze.** `floorMod(x, 0)` throws. Should a maze with no rows be allowed to exist, and where's the one place to
+  stop it?
 
 ---
 
 ## Key ideas
 
-### Design and architecture
+### Design
 
-- **One source of truth.** Every fact is stored once, in one form. When the same thing lives in two places (an `int[][]`
-  and a `Tile` enum; a character in the enum constructor *and* in a switch), they drift apart and disagree.
-- **`static` means "belongs to the class", not "there's only one".** A `static` field is shared by every object of that
-  class. Even if the game has one maze, the tests build a dozen, and a `static` grid makes the last one built win for
-  all of them. If each object should have its own copy, the field isn't `static`.
-- **Constructors build; setters invite teleporting.** If only tests need a setter, the constructor can probably do the
-  job. Removing the setter means nothing in the game can move Pac-Man behind his back.
-- **Ubiquitous language.** Name things in code the way the domain does: `DOT` and `ENERGIZER`, because that's what the
-  arcade and *The Pac-Man Dossier* call them. Then reading about the real game maps straight onto the code.
-- **Ports and adapters.** Keep "where data comes from" apart from "what it means". `Maze.mazeFrom(String...)` is the
-  core; a test's strings, a level file, or a future web request are each a small loader that produces lines and hands
-  them over. Swapping platforms then only touches the small part.
-- **Validate at the boundary.** Check outside data (level files, later input and config) once, where it enters, with
-  errors that say exactly what and where (row, column, character). Code inside can then trust it.
-- **Classpath resources, not file paths.** `Path.of("...")` is relative to wherever the program was started, and inside
-  a jar there's no file at all. Files in `src/main/resources` ship with the app and are read through the class loader.
-  Levels that are part of the game ship in the jar; levels players make would live outside it.
-- **YAGNI ("you aren't gonna need it").** Don't build level switching before there's a level 2. A method parameter
-  isn't stored state, so passing a name in later is cheap.
-- **Model and view.** The model (`PacMan`, `Maze`, `Tile`, `Direction`) is what's true; the view is how it's shown.
-  Dependencies point one way: the view knows the model, the model never knows the view. That's the universal part of
-  MVC and all its cousins (MVP, MVVM, Elm/Redux, ECS).
-- **Games bend MVC.** Classic MVC is event-driven: the model changes, then notifies the views. A game is loop-driven:
-  the world moves every tick and the whole screen is redrawn every frame. Input is recorded and applied in the next
-  update (`queuedDirection` already works this way). Engines use entity-component designs for the game world; MVC-style
-  patterns survive in game UI and menus.
-- **Make the change easy, then make the easy change** (Kent Beck). A big migration is a series of small steps where
-  the tests stay green after each one, not one giant refactor.
+- **One source of truth.** When a fact lives in two places (a character in the enum constructor *and* in a switch), they
+  drift apart and disagree.
+- **`static` means "belongs to the class", not "there's only one".** The game has one maze, but the tests build a dozen; a
+  `static` grid makes the last one built win for all of them.
+- **Constructors build; setters invite teleporting.** If only tests need a setter, the constructor can do the job.
+- **Ubiquitous language.** Use the domain's own words (`DOT`, `ENERGIZER`), so reading about the real game maps onto the
+  code.
+- **Ports and adapters.** Keep "where data comes from" apart from "what it means". `Maze.mazeFrom(String...)` is the core;
+  a test's strings or a level file are small loaders that feed it.
+- **Validate at the boundary.** Check outside data once, where it enters, with errors that say what and where. The
+  stronger form is **parse, don't validate**: make a type that can't exist unless it's valid, so having a `Maze` is
+  itself the proof that the grid is good.
+- **Not every bad input needs handling.** Ask who writes the input, and whether it fails loudly or quietly.
+- **Model and view.** The view knows the model; the model never knows the view. That's the part shared by MVC and all its
+  cousins.
+- **Games bend MVC.** Classic MVC reacts to events. A game is a loop: input is recorded, applied in the next update
+  (`queuedDirection`), and the whole screen is redrawn.
+- **Count the cases before writing ifs.** Four yes/no neighbours make 16 shapes. Splitting the problem into independent
+  parts (one line per open side) needs only four rules.
+- **Method or class?** Does it need to remember something between calls? Would it change for a different reason than the
+  code around it? Methods that share the same parameters are often a class waiting to be named.
+- **Make it work, make it right, make it fast**, in that order. At the *second* similar `if`, ask whether it's one rule
+  or many.
+- **Make the change easy, then make the easy change.** A big migration is a series of small green steps.
+- **YAGNI.** Don't build level switching before there's a level 2.
 
 ### Testing
 
-- **Write the test first, and watch it go red.** A test you've never seen fail proves nothing. A compile error or an
-  exception counts as red, as long as it's red *for the bug you're fixing*.
-- **A test needs an assertion.** A test with no assert only catches crashes; once the crash is fixed it passes whatever
-  the code does.
-- **Ask: what's the simplest wrong code that would still pass?** If "every tile is a wall" passes your maze test, the
-  test doesn't check enough.
-- **Work out expected values by hand**, never by running the code under test. Pick inputs so the expected value is one
-  you can explain in a sentence.
-- **Each test arranges what it needs.** Shared setup keeps only what's really shared (like the maze). A small helper in
-  the test class can fill in the boring values, but whatever the test is *about* stays visible in the test itself.
-- **Leaning on the compiler.** Make the change you want (like deleting setters), and the compile errors become the list
-  of callers to fix. Behaviour mustn't change: fix the setup, never the expected numbers. When the unchanged numbers
-  fail, they've caught a mistake (they caught three when the setters went).
+- **Watch it go red first.** A test I've never seen fail proves nothing. It has to be red for the bug I'm fixing.
+- **No assertion, no test.** It would only catch crashes.
+- **What's the simplest wrong code that would still pass?** If "every tile is a wall" passes, the test is too weak.
+- **Work out expected values by hand**, never by running the code under test.
+- **Each test arranges what it needs.** Whatever the test is *about* stays visible in the test.
+- **Lean on the compiler.** Delete the setter, and the errors are the list of callers to fix. Fix the setup, never the
+  expected numbers.
 
 ### Game development
 
-- **Simulation vs presentation.** "What happens" and "what it looks like" are separate. Simulation bugs get fixed in
-  the simulation, not hidden by drawing tricks.
-- **Events vs states.** A tile centre is an event you can step over at speed 3. Check crossings, or sub-step, rather
-  than testing for exact equality.
-- **Size vs last index.** Indexes count from 0, sizes from 1: a maze 4 wide has columns 0–3, so the last index is
-  size − 1. Wrap by the *size* (`floorMod(col, width())`): its results are exactly the valid indexes.
-- **`x % n` for 0 ≤ x < n is x itself** (it's division that gives 0). `floorMod(83, 80)` = 3, `floorMod(80, 80)` = 0,
-  `floorMod(−3, 80)` = 77. Check in `jshell` when unsure.
-- **Wrapping keeps the overshoot.** Walking off one edge doesn't snap you to the other; you come out as far past the
-  edge as you went in. That's a remainder, which is why the answer is modulo the maze width.
-- **Speed in px per tick isn't speed.** A tick isn't always the same length, so movement should advance by elapsed time
-  (fixed timestep), and drawing can interpolate between steps for smooth motion.
-- **Animation lives on the view side.** Frames, blink timers and interpolation belong to the view; the model only
-  exposes facts (position, direction, moving or stopped, timers).
+- **Simulation vs presentation.** Fix simulation bugs in the simulation, not with drawing tricks. Animation frames and
+  blink timers belong to the view.
+- **Events vs states.** A tile centre is an event you can step over at speed 3. Sub-step or check for crossings; don't
+  test for exact equality.
+- **Size vs last index.** A maze 4 wide has columns 0–3. Wrap by the *size*: `floorMod(col, width())` gives exactly the
+  valid indexes.
+- **Wrapping keeps the overshoot.** You come out as far past the edge as you went in. That's a remainder:
+  `floorMod(83, 80)` = 3, `floorMod(80, 80)` = 0, `floorMod(-3, 80)` = 77.
+- **Px per tick isn't speed.** Speed in px/s = px per tick × ticks per second, and ticks vary. Move by elapsed time.
+- **Smooth motion = the same step on every screen refresh.** Jerkiness is usually uneven timing. 60 Hz is 16.67 ms; a
+  16 ms timer is 62.5 Hz.
 
-### Threads and the Swing event loop
+### Threads and Swing
 
-- **A `Runnable` is not a thread.** Any thread can call any object's methods. (`this::tick` is a `Runnable` too.)
-- **The caller decides the thread, not the class.**
-- **The event dispatch thread (EDT) is a loop that Swing runs.** It delivers input and paint events (the Observer pattern).
-- **`repaint()` doesn't paint.** It queues a request on the EDT. (It's also safe to call from any thread.)
-- **Two threads + shared fields + no coordination = a data race.**
-- **Games prefer one thread and one loop:** input → update → draw. In Swing, that's `javax.swing.Timer`.
-- **How bugs get found:** logic bugs by tests and slow motion; structural bugs by knowing the rules.
-- **Smooth motion = the same step on every screen refresh.** Jerkiness is usually uneven or mismatched timing, not the
-  choice of loop.
-- **Period = 1000 ms ÷ frequency.** 60 Hz → 16.67 ms; 16 ms → 62.5 Hz. Speed in px/s = px per tick × ticks per second.
-- **Print to explore, assert to enforce.** `assert` is silent until a rule breaks; off by default, on with `-ea`.
-- **An assert guards a rule against future code.** An assert I've never seen fire proves nothing, same as a test I've
-  never seen go red. (My first run "passed" only because `-ea` wasn't reaching the JVM.)
-- **Put the guard on the seam that stays, not the part you'll swap.** The loop driver (`Timer`, thread, fixed timestep)
-  gets replaced; the panel's own tick method survives every replacement.
-- **A flag only works if something on the other end reads it.** `./gradlew run`: `-P`/`-D` go to Gradle and the build
-  script; `JAVA_OPTS`/`GRADLE_OPTS` to Gradle's JVM; `-ea` for the game has to go in the `run` task
-  (`applicationDefaultJvmArgs`). `JAVA_TOOL_OPTIONS` reaches every JVM (one-off use).
-- **Read the thread off a stack trace.** `Thread.run` → `tick` with no `EventDispatchThread` frames = not the EDT.
-- **Day-one questions for any framework:** what threads exist, who calls my code and on which thread, what may I touch
-  from where? (The same questions apply to Unity's main thread, WPF's UI thread, Android's main looper and the browser's
-  event loop.)
+- **The caller decides the thread, not the class.** A `Runnable` is not a thread.
+- **The event dispatch thread (EDT) is a loop that Swing runs.** It delivers input and paint events. `repaint()` only
+  queues a request on it.
+- **Two threads + shared fields + no coordination = a data race.** Games prefer one thread and one loop:
+  input → update → draw.
+- **Logic bugs are found by tests; structural bugs by knowing the rules.**
+- **Print to explore, assert to enforce.** An `assert` guards a rule against future code. It's off unless the JVM gets
+  `-ea`, so watch it fire once.
+- **Put the guard on the part that stays** (the panel's `tick()`), not the part I'll swap (the timer).
+- **Read the thread off a stack trace.** No `EventDispatchThread` frames means it's not the EDT.
+- **Day-one questions for any framework:** what threads exist, who calls my code and on which one, what may I touch from
+  where?
 
-### Java details
+### Java
 
-- **`+` joins strings at compile time.** `"###" + "#.#"` is one string; varargs need commas.
-- **`String.valueOf(list)`** gives `"[a, b, c]"`, brackets and all. `list.toArray(String[]::new)` gives an array.
-- **Enum constants exist exactly once**, so compare them with `==`.
-- **Integer division and `%` round toward zero:** `-1 / 20` is `0` and `-1 % 20` is `-1`. `Math.floorDiv` and
-  `Math.floorMod` round down instead.
-- **Off-by-one at the edge:** an array of length 28 has indexes 0–27, so index 28 is already out of bounds.
-- **Exceptions in a `static` initializer** surface as `ExceptionInInitializerError`, wrapping the real error, before
-  any window appears.
+- **`/` and `%` round toward zero:** `-1 / 20` is `0`, `-1 % 20` is `-1`. `Math.floorDiv` and `Math.floorMod` round down.
+- **`"###" + "#.#"` is one string.** Varargs need commas.
+- **`String.valueOf(list)`** gives `"[a, b]"`. `list.toArray(String[]::new)` gives an array.
+- **Enum constants exist exactly once**, so compare with `==`.
+- **Classpath resources, not file paths.** `Path.of(...)` depends on where the program was started, and inside a jar
+  there's no file at all.
+- **An exception in a `static` initializer** surfaces as `ExceptionInInitializerError`, wrapping the real one.
 
-### Git and process
+### Git
 
-- **Branch before you start editing.** `git switch -c <name>` keeps uncommitted work.
-- **One branch, one idea; one commit, one reason.** Code and docs in separate commits; unrelated changes on separate
-  branches.
-- **Check `git log` and `git status` before you trust what you think the state is.** (Applies to reviewers too.)
-- **Uncommitted work lives in exactly one folder.** A local commit on a branch, even a messy one, survives deleting or
-  re-cloning; uncommitted changes don't. Commit early on a branch, tidy later.
-- **The second pass.** When it works, before committing: one sentence for what it does, anything stated twice, the
-  edges (0, −1, last index, empty), leftovers (prints, stale comments, commented-out code), names.
+- **Branch before editing.** `git switch -c <name>` keeps uncommitted work.
+- **One commit, one reason.** Code and docs go in separate commits.
+- **Check `git fetch`, `git log` and `git status`** before trusting what I think the state is.
+- **Commit early on a branch, tidy later.** Uncommitted work lives in exactly one folder.
+- **The second pass, before committing:** say what it does in one sentence; look for anything stated twice, the edges
+  (0, −1, last, empty), leftovers, names.
+- **Throwing work away doesn't need a commit.** `git restore .` discards it; `git stash` parks it.
 - **Don't force-push shared history.**
 
 ---
 
 ## Exercises
 
-- [ ] **Measure the jerkiness.** Log tick intervals with `System.nanoTime()` (min/avg/max over ~100 ticks) and count
-  ticks vs paints per second. Now the first item of PLAN Phase A1.
+- [ ] **Measure the jerkiness.** It's the first item of step 2 in the plan.
 - [ ] *(optional)* **See the event loop.** Put a breakpoint in `keyPressed` and read the stack down to
-  `EventDispatchThread.pumpEvents`. Compare with the `AssertionError` trace from `Thread-0`.
-- [ ] *(optional)* **Field/thread table.** For every field `move()` touches: who writes it, who reads it, and on which
-  thread (old code vs new). The old race can be run with `git switch --detach 678a13c`.
-- [ ] *(optional)* **Slow-motion mode** (500 ms per tick). Good for *seeing* sub-stepping vs the naive stride at speed 3.
-- [x] Swap to `Timer` (`34bcd8e`); remove the `println`s (`9953fe8`); EDT assert in `tick()` seen firing, `-ea`,
-  `invokeLater` in `main` (PR #7).
+  `EventDispatchThread.pumpEvents`.
+- [ ] *(optional)* **Slow motion.** Run at 500 ms per tick and watch the sub-stepping.
 
 ---
 
 ## Reading
 
-- Oracle Java Tutorial → "Concurrency in Swing".
-- Robert Nystrom, *Game Programming Patterns* → "Game Loop", "Update Method", "Observer", "State", "Component".
-- Glenn Fiedler, "Fix Your Timestep!" (PLAN Phase A2).
-- Jamey Pittman, *The Pac-Man Dossier* (Phase 4: ghost targeting and modes).
-- Optional: Brian Goetz et al., *Java Concurrency in Practice*, chapters 1–3 and 9.
-- Kent Beck, *Tidy First?*; John Ousterhout, *A Philosophy of Software Design*; Martin Fowler, *Refactoring* (dip in).
-- Mutation testing: PIT (pitest.org) automates the "break it on purpose" check done by hand in reviews.
+**When the plan gets there**
+- Step 2: Robert Nystrom, *Game Programming Patterns* (Game Loop, Update Method, State, Component).
+- Step 4: Glenn Fiedler, "Fix Your Timestep!".
+- Step 5: Jamey Pittman, *The Pac-Man Dossier* (ghost targeting and modes).
+
+**To dip into**
+- John Ousterhout, *A Philosophy of Software Design*.
+- Kent Beck, *Tidy First?*; Martin Fowler, *Refactoring*.
+- Alexis King, "Parse, don't validate" (Haskell examples, but the idea is the point).
+- Oracle Java Tutorial, "Concurrency in Swing"; Brian Goetz, *Java Concurrency in Practice*, chapters 1–3.
