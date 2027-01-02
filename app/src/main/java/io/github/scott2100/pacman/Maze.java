@@ -32,22 +32,29 @@ class Maze {
     }
 
     public boolean isWall(int row, int col) {
+		return getTileAtCoordinate(row,col) == Tile.WALL;
+	}
+
+	public Tile getTileAtCoordinate(int row, int col) {
+		//floor for wrapping check
 		row = Math.floorMod(row, height());
 		col = Math.floorMod(col, width());
 
-		return this.tiles[row][col] == Tile.WALL;
+		return this.tiles[row][col];
 	}
 
+	public boolean isGhostDoor(int row, int col) { return getTileAtCoordinate(row,col) == Tile.GHOST_DOOR; }
+
 	public boolean isDot(int row, int col) {
-		return this.tiles[row][col] == Tile.DOT;
+		return getTileAtCoordinate(row,col) == Tile.DOT;
 	}
 
 	public boolean isEnergizer(int row, int col) {
-		return this.tiles[row][col] == Tile.ENERGIZER;
+		return getTileAtCoordinate(row,col) == Tile.ENERGIZER;
 	}
 
 	public boolean isEmpty(int row, int col) {
-		return this.tiles[row][col] == Tile.EMPTY;
+		return getTileAtCoordinate(row,col) == Tile.EMPTY;
 	}
 
 	public int height() {

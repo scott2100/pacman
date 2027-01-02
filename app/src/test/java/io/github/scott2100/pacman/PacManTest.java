@@ -150,4 +150,44 @@ public class PacManTest {
         assertEquals(x, pacman.getPacManX());
         assertEquals(y, pacman.getPacManY());
     }
+    @ParameterizedTest
+    @CsvSource({
+            "DOWN, 40, 20"
+    })
+    void testPacmanCantPassThroughGhostDoor(Direction direction, int x, int y){
+        Maze maze = Maze.mazeFrom(
+                "####",
+                "    ",
+                "  - ",
+                "####");
+        PacMan pacman = new PacMan(x, y, 20, 3, maze);
+        pacman.setQueuedDirection(direction);
+
+        for(int i = 0; i < 10; i++){
+            pacman.move();
+        }
+
+        assertEquals(x, pacman.getPacManX());
+        assertEquals(y, pacman.getPacManY());
+    }
+
+    @Test
+    void testPacmanCantPassThroughGhostDoorWhenTurningDown(){
+        Maze maze = Maze.mazeFrom(
+                "####",
+                "    ",
+                "##-#",
+                "####");
+        PacMan pacman = new PacMan(20, 20, 20, 3, maze);
+        pacman.setQueuedDirection(Direction.RIGHT);
+        pacman.move();
+        pacman.setQueuedDirection(Direction.DOWN);
+
+        for(int i = 0; i < 13; i++){
+            pacman.move();
+        }
+
+        assertEquals(62, pacman.getPacManX());
+        assertEquals(20, pacman.getPacManY());
+    }
 }

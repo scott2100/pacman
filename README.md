@@ -60,8 +60,8 @@ app/src/main/java/io/github/scott2100/pacman/
 app/src/test/java/io/github/scott2100/pacman/
   PacManTest.java    Movement tests against a small hand-made maze
 docs/
-  PLAN.md            Development plan: phases, weak points, what comes after
-  LEARNING.md        Learning track, reading list and review log
+  PLAN.md            What's next, known bugs, roadmap
+  LEARNING.md        Notes on what I'm learning, and a reading list
 ```
 
 The game logic (`PacMan`, `Maze`, `Direction`, `Tile`) doesn't depend on Swing, which is what lets

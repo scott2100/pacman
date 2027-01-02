@@ -1,8 +1,7 @@
 # Pac-Man — What I'm Learning
 
 My notes: the ideas I've picked up building this, the questions I'm still working on, and what to read next. The plan
-of work is in [`PLAN.md`](PLAN.md). The reviewer's session notes (which hints were given, what was held back) are in
-[`REVIEW-LOG.md`](REVIEW-LOG.md); I don't need to read those.
+of work is in [`PLAN.md`](PLAN.md).
 
 ---
 
@@ -18,8 +17,7 @@ Questions, not tasks. Answer them in my own words before or while coding.
   here?" for any type?
 - **Where does the controller live** once Key Bindings replace `KeyListener`, and what should it hand to the model: a key
   code, a `Direction`, or something else?
-- **Animation.** Should the mouth chomp with *time* or with *distance moved*? Who owns the current mouth angle? (More
-  questions for each animation block are in PLAN Phase A.)
+- **Animation.** Should the mouth chomp with *time* or with *distance moved*? Who owns the current mouth angle?
 - *(optional puzzle)* Why does the stall test only go red when the wall check runs before the turn check **and** the
   wall stop wastes the sub-step, but not with either change alone?
 - *(optional)* Why did the four 1-px tests still pass unchanged after sub-stepping?
@@ -145,7 +143,7 @@ Questions, not tasks. Answer them in my own words before or while coding.
 ## Exercises
 
 - [ ] **Measure the jerkiness.** Log tick intervals with `System.nanoTime()` (min/avg/max over ~100 ticks) and count
-  ticks vs paints per second. Now the first item of PLAN Phase A1.
+  ticks vs paints per second.
 - [ ] *(optional)* **See the event loop.** Put a breakpoint in `keyPressed` and read the stack down to
   `EventDispatchThread.pumpEvents`. Compare with the `AssertionError` trace from `Thread-0`.
 - [ ] *(optional)* **Field/thread table.** For every field `move()` touches: who writes it, who reads it, and on which
@@ -160,8 +158,8 @@ Questions, not tasks. Answer them in my own words before or while coding.
 
 - Oracle Java Tutorial → "Concurrency in Swing".
 - Robert Nystrom, *Game Programming Patterns* → "Game Loop", "Update Method", "Observer", "State", "Component".
-- Glenn Fiedler, "Fix Your Timestep!" (PLAN Phase A2).
-- Jamey Pittman, *The Pac-Man Dossier* (Phase 4: ghost targeting and modes).
+- Glenn Fiedler, "Fix Your Timestep!".
+- Jamey Pittman, *The Pac-Man Dossier* (ghost targeting and modes).
 - Optional: Brian Goetz et al., *Java Concurrency in Practice*, chapters 1–3 and 9.
 - Kent Beck, *Tidy First?*; John Ousterhout, *A Philosophy of Software Design*; Martin Fowler, *Refactoring* (dip in).
 - Mutation testing: PIT (pitest.org) automates the "break it on purpose" check done by hand in reviews.
