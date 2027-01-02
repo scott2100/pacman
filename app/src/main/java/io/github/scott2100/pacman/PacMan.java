@@ -15,14 +15,14 @@ class PacMan {
 				this.direction = this.queuedDirection;
 			}
 
-			if (this.getPacManX() % this.getSize() == 0 && this.getPacManY() % this.getSize() == 0) {
-				if (!this.maze.isWall((getAdjustedCoordinate(this.getPacManY()) + queuedDirection.getDy()),
-						(getAdjustedCoordinate(this.getPacManX()) + queuedDirection.getDx()))) {
+			if (isPacmanIsLinedUpWithTile()) {
+				if (getNextTileType(queuedDirection) != Tile.WALL
+						&& getNextTileType(queuedDirection) != Tile.GHOST_DOOR) {
 					this.direction = this.queuedDirection;
 				}
 
-				if (this.maze.isWall((getAdjustedCoordinate(this.getPacManY()) + direction.getDy()),
-						(getAdjustedCoordinate(this.getPacManX()) + direction.getDx()))) {
+				if (getNextTileType(direction) == Tile.WALL
+						|| getNextTileType(direction) == Tile.GHOST_DOOR) {
 					this.direction = Direction.STOPPED;
 				}
 			}
@@ -32,6 +32,19 @@ class PacMan {
 			this.pacmanX = Math.floorMod(this.pacmanX, (maze.width() * size));
 			this.pacmanY = Math.floorMod(this.pacmanY, (maze.height() * size));
 		}
+	}
+
+	public boolean isPacmanIsLinedUpWithTile(){
+		return this.getPacManX() % this.getSize() == 0 && this.getPacManY() % this.getSize() == 0;
+	}
+
+	public Tile getNextTileType(Direction d){
+		return maze.getTileAtCoordinate(getNextTileCoordinate(this.getPacManY(), d.getDy()),
+				getNextTileCoordinate(this.getPacManX(), d.getDx()));
+	}
+
+	public int getNextTileCoordinate(int coordinate, int delta){
+        return getAdjustedCoordinate(coordinate) + delta;
 	}
 
     public PacMan(int x, int y, int size, int speed, Maze maze) {

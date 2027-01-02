@@ -50,7 +50,6 @@ class PacManPanel extends JPanel implements KeyListener {
 		for (int row = 0; row < pacMaze.height(); row++) {
 			for (int col = 0; col < pacMaze.width(); col++) {
 
-				boolean wallLeft = false, wallRight = false, wallUp = false, wallDown = false;
 				g2.setColor(Color.BLUE);
 
 				if (pacMaze.isWall(row, col)) {
@@ -71,7 +70,10 @@ class PacManPanel extends JPanel implements KeyListener {
 						g2.drawLine((col + 1) * pacMan.getSize(), row * pacMan.getSize(), (col + 1) * pacMan.getSize(), (row + 1) * pacMan.getSize());
 					}
 				}
-
+				if (pacMaze.isGhostDoor(row, col)) {
+					g2.setColor(Color.PINK);
+					g2.drawLine(col * pacMan.getSize(), row * pacMan.getSize(), (col + 1) * pacMan.getSize(), row* pacMan.getSize());
+				}
 				if (pacMaze.isDot(row, col)) {
 					g2.setColor(Color.ORANGE);
 					g2.fillOval(((col * pacMan.getSize()) + 7), ((row * pacMan.getSize()) + 7), 5, 5);
